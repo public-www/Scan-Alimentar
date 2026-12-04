@@ -1,0 +1,64 @@
+{
+  "name": "scan-alimentar-desktop",
+  "productName": "Scan Alimentar",
+  "version": "1.0.0",
+  "description": "Scan Alimentar pentru Windows, macOS și Linux",
+  "main": "main.js",
+  "author": "Scan Alimentar",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "release": "electron-builder --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "ro.scanalimentar.app",
+    "productName": "Scan Alimentar",
+    "artifactName": "Scan-Alimentar-${version}-${os}-${arch}.${ext}",
+    "files": [
+      "main.js",
+      "config.json",
+      "web/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Scan Alimentar"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.health-fitness",
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png"
+    }
+  }
+}
