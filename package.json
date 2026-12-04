@@ -1,0 +1,14 @@
+{
+  "name": "scan-alimentar",
+  "version": "1.0.0",
+  "description": "Scan Alimentar — fotografiezi lista de ingrediente și afli dacă alimentul este sigur, mai puțin sigur sau interzis. Bilingv RO/EN.",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node tools/build-data.js",
+    "test": "node tests/engine.test.js",
+    "check": "node tools/build-data.js && node tests/engine.test.js",
+    "start": "npx --yes http-server -c-1 -p 8080 ."
+  },
+  "engines": { "node": ">=18" }
+}

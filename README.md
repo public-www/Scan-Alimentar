@@ -1,0 +1,79 @@
+# Scan Alimentar
+
+Fotografiezi lista de ingrediente de pe un aliment și afli dacă este **sigur**, **mai puțin sigur** sau **interzis**, cu fișă pentru fiecare aditiv: cod E/INS, funcție, ADI, riscuri, statut pe jurisdicții și surse. Interfața și nomenclatorul sunt în română și engleză.
+
+- **Aplicație web** (GitHub Pages): merge pe telefon și pe calculator, se poate instala ca aplicație (PWA) și funcționează fără internet.
+- **Aplicație pentru calculator** (Windows, macOS, Linux): se construiește automat pe GitHub și se actualizează singură.
+- **Manualul de folosire** explică pas cu pas publicarea, actualizarea și utilizarea.
+
+## Publicare rapidă
+
+1. Creează un depozit nou pe GitHub (de exemplu `scan-alimentar`) și urcă tot conținutul acestui folder.
+2. În depozit: **Settings → Pages → Source: GitHub Actions**.
+3. Orice modificare pe ramura `main` publică site-ul la `https://<utilizator>.github.io/scan-alimentar/`.
+4. Pentru aplicația de calculator: **Releases → Draft a new release → Choose a tag → `v1.0.0` → Publish**. GitHub construiește installerele în 15–25 de minute și le atașează versiunii.
+
+## Actualizarea nomenclatorului (de câteva ori pe an)
+
+1. Editează `data/nomenclator.csv` (o substanță pe rând, coloane RO + EN) și, dacă e cazul, `data/surse.csv`.
+2. Schimbă data din `data/config.json` → `"editie"`.
+3. Salvează (commit) pe `main`. Robotul GitHub reconstruiește datele, rulează testele și publică site-ul.
+   Dacă tabelul are o greșeală, publicarea se oprește și mesajul spune rândul și problema.
+
+Utilizatorii văd la următoarea deschidere mesajul „Nomenclatorul a fost actualizat”. Aplicația de calculator încarcă automat site-ul actualizat, deci **pentru date noi nu e nevoie de o versiune desktop nouă**.
+
+### Coloanele din `data/nomenclator.csv`
+
+| Coloană | Conținut |
+| --- | --- |
+| `cod` | `E 330`, `E 284 / E 285` sau `—` pentru substanțe fără cod |
+| `ins` | codul Codex INS |
+| `categorie` | `I` (verde), `II` (galben), `III` (roșu) |
+| `nume_ro`, `nume_en` … `statut_ro`, `statut_en` | textele afișate, în cele două limbi |
+| `surse` | numerele din `surse.csv`, separate prin `;` |
+| `coduri_extra` | coduri suplimentare recunoscute (ex. `e960a;e960b`) |
+| `aliasuri` | denumiri de pe etichete, separate prin `;` (ex. `acid citric;citric acid`) |
+| `interdictii` | `JURISDICȚIE\|AAAA-LL-ZZ\|notă RO\|notă EN`, mai multe separate prin `##`. Jurisdicții: `UE`, `SUA`, `CA` (California), `UK`, `CAN`, `IND`, `ALL` |
+| `adulterant` | `da` pentru substanțe ilegale în orice aliment |
+| `conditii` | situații personale din `config.json` (ex. `pku;astm`) |
+
+## Lucru pe calculatorul tău (opțional)
+
+Ai nevoie de [Node.js](https://nodejs.org) 18 sau mai nou.
+
+```bash
+npm run check     # construiește datele și rulează cele 58 de teste
+npm start         # pornește aplicația la http://localhost:8080
+```
+
+Aplicația desktop, local:
+
+```bash
+node tools/copy-web.js desktop/web
+cd desktop && npm install && npm start
+```
+
+## Structura
+
+```
+index.html, engine.js        aplicația și motorul de analiză (verdictul se calculează pe dispozitiv)
+data.json, version.json, sw.js   generate de tools/build-data.js — nu le edita de mână
+data/                        tabelele editabile (nomenclator, surse, configurare)
+assets/                      logo, iconițe, ilustrații
+vendor/                      Tesseract.js 5.1.1 (citire text, Apache-2.0) și fontul Archivo (OFL)
+tests/                       testele motorului (inclusiv etichete reale fotografiate)
+desktop/                     aplicația Electron (main.js, configurare installere)
+.github/workflows/           publicarea site-ului și construirea aplicației desktop
+```
+
+## Securitate și confidențialitate
+
+- Citirea implicită se face local (Tesseract): fotografia nu părăsește dispozitivul.
+- Citirea opțională cu Claude API trimite doar zona decupată la `api.anthropic.com`, cu cheia utilizatorului. Cheia stă doar pe dispozitivul lui.
+- Profilul, alergiile și istoricul rămân în browser. Nu există server, conturi sau bază de date.
+- Pagina are politică de securitate strictă (CSP): încarcă doar fișierele proprii. Aplicația desktop rulează izolată (`contextIsolation`, `sandbox`) și deschide linkurile externe în browser.
+
+## Note
+
+- Installerele nu sunt semnate digital. La prima pornire, Windows poate afișa „Windows a protejat PC-ul” → **Mai multe informații → Rulează oricum**. Pe macOS: clic dreapta → **Deschide**. Actualizarea automată pe macOS cere semnare Apple.
+- Informațiile sunt orientative, nu sfat medical sau juridic.
