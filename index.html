@@ -105,6 +105,7 @@ main.wrap{padding-top:28px;padding-bottom:48px}
 .lens::after{right:-10px;bottom:-10px;border-left:0;border-top:0;border-radius:0 0 10px 0}
 .scanline{position:absolute;left:4%;right:4%;height:3px;background:var(--act);box-shadow:0 0 14px var(--act);top:8%;animation:scan 2.6s ease-in-out infinite alternate;border-radius:2px}
 @keyframes scan{to{top:90%}}
+.dropmsg{width:100%;max-width:460px;text-align:left}.dropmsg:empty{display:none}.dropmsg .err,.dropmsg .warn{margin:0}.dropmsg a.btn{margin-top:8px}
 .drop .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 details.guide{margin-top:4px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 details.guide summary{cursor:pointer;padding:12px 14px;font-weight:600;min-height:44px;color:var(--brand)}
@@ -150,6 +151,7 @@ input[type=text],input[type=search],select{min-height:46px;border:1px solid var(
       <p class="note" id="aiState"></p>
     </div>
     <div class="drop" id="drop">
+      <div id="dropMsg" class="dropmsg" aria-live="polite"></div>
       <div id="dropIdle" style="display:contents">
         <div class="lens" aria-hidden="true"><img src="assets/emblem.webp" alt="" width="230" height="230"><div class="scanline"></div></div>
         <div class="row">
@@ -341,7 +343,7 @@ const I18N = {
   aiOff: "Citirea automată a fotografiei nu este disponibilă aici. Poți scrie sau lipi textul compoziției.",
   read: "Citește eticheta", reading: "Se citește eticheta…", readAgain: "Citește din nou", redo: "Altă fotografie", photoAlt: "Fotografia etichetei",
   noAiHere: "Citirea automată nu e disponibilă aici — scrie textul în caseta de mai jos.", imgReady: "Imagine pregătită",
-  errNotImg: "Fișierul ales nu este o imagine.", errBig: "Imaginea depășește 25 MB.", errOpen: "Imaginea nu a putut fi deschisă (format nesuportat).", errConv: "Conversia imaginii a eșuat.",
+  errNotImg: "Fișierul ales nu este o imagine.", errBig: "Imaginea depășește 25 MB.", errOpen: "Imaginea nu a putut fi deschisă (format nesuportat).", errConv: "Conversia imaginii a eșuat.", errHeic: "Fotografia este în format HEIC/HEIF, pe care browserul nu îl poate deschide. Setează camera pe JPG (Setări cameră → Format imagine) sau fă o captură de ecran a fotografiei și încarc-o pe aceea.", inApp: "Ai deschis linkul în browserul din interiorul unei aplicații (WhatsApp, Facebook, Messenger, Instagram etc.). Acolo camera și galeria sunt de obicei blocate.", inAppAndroid: "Deschide în Chrome", inAppIos: "Apasă pe meniul ⋯ sau pe pictograma busolă și alege „Deschide în Safari”.", inAppOther: "Deschide meniul aplicației (⋮ sau ⋯) și alege „Deschide în browser”.", noPicker: "Nu s-a deschis camera sau galeria? Deschide linkul direct în Chrome (Android) sau Safari (iPhone) și verifică dacă browserul are voie să folosească camera: Setări telefon → Aplicații → Chrome → Permisiuni → Cameră.", camLost: "Telefonul a închis pagina cât timp era deschisă camera (se întâmplă când memoria e plină). Fă fotografia cu aplicația Cameră, apoi apasă „Încarcă o imagine” și alege-o din galerie.",
   errParse: "Răspunsul nu a putut fi interpretat.",
   notFound: "Nu am găsit o listă de ingrediente în fotografie. {o} Refă fotografia încadrând doar zona „Ingrediente”, sau scrie textul manual.",
   lowQ: "Calitatea citirii este slabă. Verifică textul cu atenție sau refă fotografia.", readOk: "Text citit{l}. Verifică-l, apoi analizează.", langIs: " (limba: {l})",
@@ -422,7 +424,7 @@ const I18N = {
   aiOff: "Automatic photo reading is not available here. You can type or paste the ingredient text.",
   read: "Read the label", reading: "Reading the label…", readAgain: "Read again", redo: "Another photo", photoAlt: "Photo of the label",
   noAiHere: "Automatic reading is not available here — type the text in the box below.", imgReady: "Image ready",
-  errNotImg: "The selected file is not an image.", errBig: "The image is larger than 25 MB.", errOpen: "The image could not be opened (unsupported format).", errConv: "Image conversion failed.",
+  errNotImg: "The selected file is not an image.", errBig: "The image is larger than 25 MB.", errOpen: "The image could not be opened (unsupported format).", errConv: "Image conversion failed.", errHeic: "The photo is in HEIC/HEIF format, which the browser cannot open. Set your camera to JPG (Camera settings → Picture format) or take a screenshot of the photo and upload that.", inApp: "You opened the link in the browser built into an app (WhatsApp, Facebook, Messenger, Instagram, etc.). Camera and gallery are usually blocked there.", inAppAndroid: "Open in Chrome", inAppIos: "Tap the ⋯ menu or the compass icon and choose “Open in Safari”.", inAppOther: "Open the app menu (⋮ or ⋯) and choose “Open in browser”.", noPicker: "Camera or gallery didn’t open? Open the link directly in Chrome (Android) or Safari (iPhone) and check that the browser may use the camera: Phone settings → Apps → Chrome → Permissions → Camera.", camLost: "The phone closed the page while the camera was open (this happens when memory is low). Take the photo with the Camera app, then tap “Upload an image” and pick it from the gallery.",
   errParse: "The response could not be interpreted.",
   notFound: "No ingredient list was found in the photo. {o} Retake the photo framing only the “Ingredients” area, or type the text.",
   lowQ: "Reading quality is poor. Check the text carefully or retake the photo.", readOk: "Text read{l}. Check it, then analyse.", langIs: " (language: {l})",
@@ -533,7 +535,10 @@ $("#v-profil").addEventListener("change", e => {
 
 /* ---------- imagine ---------- */
 async function prepImage(file) {
-  if (!file || !/^image\//.test(file.type)) throw new Error(T("errNotImg"));
+  const nm = (file && file.name || "").toLowerCase();
+  if (!file) throw new Error(T("errNotImg"));
+  if (/heic|heif/.test(file.type) || /\.(heic|heif)$/.test(nm)) { if (!/Safari/.test(navigator.userAgent) || /Chrome|Android/.test(navigator.userAgent)) throw new Error(T("errHeic")); }
+  if (file.type ? !/^image\//.test(file.type) : !/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/.test(nm)) throw new Error(T("errNotImg"));
   if (file.size > 25 * 1024 * 1024) throw new Error(T("errBig"));
   let bmp;
   try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
@@ -565,7 +570,8 @@ function setupCrop() {
   c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
 }
 async function onFile(file) {
-  $("#readMsg").innerHTML = "";
+  $("#readMsg").innerHTML = ""; dropMsg("");
+  try { sessionStorage.removeItem("es.cam"); } catch {}
   try {
     imgBlob = await prepImage(file);
     if (previewURL) URL.revokeObjectURL(previewURL);
@@ -576,15 +582,36 @@ async function onFile(file) {
     renderDropImg();
     $("#read").focus();
     live(T("imgReady"));
-  } catch (e) { $("#readMsg").innerHTML = `<div class="err" role="alert">${esc(e.message)}</div>`; }
+  } catch (e) { dropMsg(`<div class="err" role="alert">${esc(e.message)}</div>`); }
 }
+function dropMsg(html) { const m = $("#dropMsg"); m.innerHTML = html; if (html) m.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
 function resetDrop() {
   imgBlob = null; if (aborter) aborter.abort();
   if (previewURL) { URL.revokeObjectURL(previewURL); previewURL = null; }
   const box = $("#dropImg"); box.hidden = true; box.style.display = "none"; box.innerHTML = "";
   $("#dropIdle").style.display = "contents"; $("#cam").value = ""; $("#pick").value = "";
 }
-["cam", "pick"].forEach(id => $("#" + id).addEventListener("change", e => e.target.files[0] && onFile(e.target.files[0])));
+["cam", "pick"].forEach(id => $("#" + id).addEventListener("change", e => { pickerOpened = true; if (e.target.files[0]) onFile(e.target.files[0]); }));
+const UA = navigator.userAgent || "", isAndroid = /Android/i.test(UA), isIOS = /iPhone|iPad|iPod/i.test(UA);
+const inAppBrowser = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Bytedance|Twitter|LinkedInApp|Pinterest|GSA\/|; wv\)/i.test(UA);
+function inAppHtml() {
+  const base = location.href.split("#")[0], href = base.replace(/^https?:\/\//, "");
+  const act = isAndroid ? `<a class="btn pri" href="intent://${esc(href)}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(base)};end">${esc(T("inAppAndroid"))}</a>`
+    : `<br>${esc(isIOS ? T("inAppIos") : T("inAppOther"))}`;
+  return `<div class="warn">${esc(T("inApp"))} ${act}</div>`;
+}
+if (inAppBrowser) dropMsg(inAppHtml());
+let pickerOpened = false, pickerTimer = null;
+const markOpened = () => { pickerOpened = true; };
+addEventListener("blur", markOpened);
+const camBack = () => setTimeout(() => { try { sessionStorage.removeItem("es.cam"); } catch {} }, 1500);
+addEventListener("focus", camBack); document.addEventListener("visibilitychange", () => { if (!document.hidden) camBack(); }); document.addEventListener("visibilitychange", () => { if (document.hidden) markOpened(); });
+document.querySelectorAll('label[for="cam"], label[for="pick"]').forEach(l => l.addEventListener("click", () => {
+  pickerOpened = false; clearTimeout(pickerTimer);
+  if (l.htmlFor === "cam") { try { sessionStorage.setItem("es.cam", String(Date.now())); } catch {} }
+  pickerTimer = setTimeout(() => { if (!pickerOpened && !imgBlob) dropMsg(`<div class="warn">${esc(T("noPicker"))}</div>` + (inAppBrowser ? inAppHtml() : "")); }, 2500);
+}));
+try { const t = +sessionStorage.getItem("es.cam"); sessionStorage.removeItem("es.cam"); if (t && Date.now() - t < 15 * 60 * 1000) dropMsg(`<div class="warn">${esc(T("camLost"))}</div>`); } catch {}
 const drop = $("#drop");
 drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
