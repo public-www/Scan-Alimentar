@@ -1,0 +1,57 @@
+# Construiește aplicația pentru calculator (Windows, macOS, Linux) și o publică în GitHub Releases.
+# Pornește când creezi o etichetă de versiune, de exemplu v1.1.0 (vezi manualul).
+# Aplicațiile deja instalate găsesc singure versiunea nouă (electron-updater).
+name: Aplicația desktop
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Versiunea din etichetă
+        if: github.ref_type == 'tag'
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          npm version "$V" --no-git-tag-version --allow-same-version
+          (cd desktop && npm version "$V" --no-git-tag-version --allow-same-version)
+      - name: Date, teste și copia web
+        run: |
+          node tools/build-data.js
+          node tests/engine.test.js
+          node tools/copy-web.js desktop/web
+      - name: Adresa site-ului pentru actualizări
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO="${{ github.event.repository.name }}"
+          echo "{ \"siteUrl\": \"https://$OWNER.github.io/$REPO/\" }" > desktop/config.json
+          cat desktop/config.json
+      - name: Instalează și construiește
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --publish always \
+            -c.publish.provider=github \
+            -c.publish.owner="${{ github.repository_owner }}" \
+            -c.publish.repo="${{ github.event.repository.name }}" \
+            -c.publish.releaseType=release
