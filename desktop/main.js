@@ -57,7 +57,7 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString());
   });
   // aplicația nu are nevoie de cameră directă, locație sau notificări: fotografia se alege prin dialogul sistemului
-  session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(perm === "clipboard-sanitized-write"));
+  session.defaultSession.setPermissionRequestHandler((_wc, perm, cb, details) => cb(perm === "clipboard-sanitized-write" || (perm === "media" && (details.mediaTypes || []).every(t => t === "video"))));
   if (process.platform !== "darwin") Menu.setApplicationMenu(null);
   createWindow();
 

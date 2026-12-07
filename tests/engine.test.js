@@ -5,7 +5,7 @@ const idx = E.buildIndex(data);
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) pass++; else { fail++; console.log("FAIL:", name, extra !== undefined ? JSON.stringify(extra) : ""); } }
 const codes = r => r.results.map(x => x.item.cod);
-const A = (t, p) => E.analyze(t, idx, Object.assign({ jur: "UE", today: "2026-12-04" }, p || {}));
+const A = (t, p, x) => E.analyze(t, idx, Object.assign({ jur: "UE", today: "2026-12-04" }, p || {}), x);
 
 // 1. coduri E simple și cu separatori / erori OCR
 let r = A("Ingrediente: zahăr, apă, acidifiant: E330, conservant: E 211, colorant E-150d.");
@@ -165,6 +165,12 @@ r = A("Ingrediente: faina, zahar. Poate conține urme de grâu.", { conditions: 
 ok("celiachie: urme de grâu → galben", ch(r, "celiachie").sev === "y" && ch(r, "celiachie").traces, r.condHits);
 ok("toate afecțiunile au nume RO și EN", Object.values(data.conditions).every(c => c.n && c.n_en && c.why && c.why_en));
 ok("toți alergenii au surse", data.allergens.every(a => a.refs.length && a.refs.every(n => data.sources[n])));
+// 20. coduri primite din Open Food Facts (1.2)
+r = A("Ingrediente: zahăr, cacao", {}, [{ code: "en:e322i", text: "Open Food Facts", src: "OFF" }, { code: "e471", src: "OFF" }, { code: "en:e999999", src: "OFF" }]);
+ok("cod OFF „en:e322i” → E 322", r.results.some(x => x.item.cod === "E 322" && x.via.includes("OFF")), r.results.map(x => x.item.cod));
+ok("cod OFF „e471” recunoscut, cod inexistent ignorat", r.results.some(x => x.item.cod === "E 471") && r.results.length === 2);
+r = A("Ingrediente: zahăr, emulsifiant E322", {}, [{ code: "en:e322", src: "OFF" }]);
+ok("același aditiv din text și din OFF → o singură fișă", r.results.filter(x => x.item.cod === "E 322").length === 1 && r.results[0].via.includes("cod"));
 // 16. robustețe
 ok("text gol", A("").verdict === "g");
 ok("text uriaș rapid", (() => { const t0 = Date.now(); A("Ingrediente: " + "zahăr, apă, E330, lecitină, ".repeat(400)); return Date.now() - t0 < 1500; })());

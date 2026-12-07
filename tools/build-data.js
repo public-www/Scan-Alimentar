@@ -176,7 +176,10 @@ if (errors.length) {
   process.exit(1);
 }
 
-const data = { edition: cfg.editie, count: items.length, items, sources, conditions, allergens };
+const contact = String(cfg.contact || "").trim(), stats = String(cfg.goatcounter || "").trim().toLowerCase();
+if (contact && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) { console.error("✖ config.json: „contact” trebuie să fie o adresă de e-mail sau gol."); process.exit(1); }
+if (stats && !/^[a-z0-9-]{2,40}$/.test(stats)) { console.error("✖ config.json: „goatcounter” trebuie să fie codul contului (litere mici, cifre, cratimă) sau gol."); process.exit(1); }
+const data = { edition: cfg.editie, count: items.length, items, sources, conditions, allergens, contact, stats };
 const json = JSON.stringify(data);
 fs.writeFileSync(path.join(ROOT, "data.json"), json);
 const hash = crypto.createHash("sha256").update(json).digest("hex").slice(0, 12);

@@ -6,7 +6,7 @@
 <title>Scan Alimentar</title>
 <meta name="description" content="Fotografiezi lista de ingrediente și afli dacă alimentul este sigur, mai puțin sigur sau interzis. Bilingv RO/EN.">
 <meta name="theme-color" content="#0f3a66">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' https://api.anthropic.com blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' https://api.anthropic.com https://world.openfoodfacts.org blob: data:; img-src 'self' blob: data: https://images.openfoodfacts.org https://images.openfoodfacts.net https://*.goatcounter.com; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta property="og:title" content="Scan Alimentar">
 <meta property="og:description" content="Etichetă • E-uri • Aditivi — afli dacă alimentul este sigur pentru consum.">
 <meta property="og:image" content="assets/social.jpg">
@@ -42,6 +42,20 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
 .s-g{color:var(--g);background:var(--gbg)}.s-y{color:var(--y);background:var(--ybg)}.s-r{color:var(--r);background:var(--rbg)}.s-i{color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent)}
 .muted{color:var(--mute)}.small{font-size:14px}
+html.big body{zoom:1.18}
+html.hc{color-scheme:light;--bg:#fff;--paper:#fff;--ink:#000;--mute:#1d1d1d;--line:#3a3a3a;--brand:#002b55;--brandbg:#002b55;--g:#0a5a0e;--gbg:#e3f3e4;--y:#6a4300;--ybg:#fff1c9;--r:#8e0000;--rbg:#ffe3e1;--act:#a33f00}
+html.hc .btn,html.hc fieldset,html.hc details.card,html.hc .panel,html.hc input,html.hc select,html.hc textarea,html.hc .chip{border-width:2px;border-style:solid}
+dialog.dlg{border:0;border-radius:20px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog.dlg::backdrop{background:rgba(8,20,32,.55)}
+.dlg .in{padding:22px}.dlg h2{font-size:24px;margin-bottom:8px}.dlg ul{padding-left:20px}.dlg img{max-width:100%;height:auto;border-radius:12px}
+.bcv{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;margin:10px 0}
+.bcv video{width:100%;height:100%;object-fit:cover;display:block}
+.bcv::after{content:"";position:absolute;left:10%;right:10%;top:34%;bottom:34%;border:3px solid var(--act);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+.profs{display:flex;flex-wrap:wrap;gap:8px}.profs .btn[aria-pressed=true]{background:var(--brandbg);border-color:var(--brandbg);color:#fff}
+.fam{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.ob-dots{display:flex;gap:6px;margin:14px 0 0}.ob-dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.ob-dots i.on{background:var(--act)}
+.offimg{width:72px;height:72px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line);float:right;margin:0 0 8px 12px}
+.btn[aria-pressed=true]#fav{border-color:var(--act);color:var(--act)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -137,7 +151,7 @@ input[type=text],input[type=search],select{min-height:46px;border:1px solid var(
   <div class="hero">
     <div>
       <h1 id="h-scan" data-i18n="heroTitle">Fotografiază lista de ingrediente. Afli imediat ce conține.</h1>
-      <p class="lead" data-i18n="heroLead">Fiecare aditiv este comparat cu nomenclatorul internațional (311 substanțe, ediția 4 decembrie 2026) și cu regulile jurisdicției alese în profil.</p>
+      <p class="lead" id="heroLead">Fiecare aditiv este comparat cu nomenclatorul internațional și cu regulile jurisdicției alese în profil.</p>
       <ol class="steps">
         <li><b>1</b><span data-i18n-html="step1">Încadrează <strong>doar zona „Ingrediente”</strong>, cu lumină bună și fără reflexii.</span></li>
         <li><b>2</b><span data-i18n="step2">Verifică textul citit — poți corecta orice cuvânt.</span></li>
@@ -157,6 +171,7 @@ input[type=text],input[type=search],select{min-height:46px;border:1px solid var(
         <div class="row">
           <label class="btn pri" for="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-i18n="btnPhoto">Fotografiază eticheta</span></label>
           <label class="btn" for="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v4h16v-4"/></svg><span data-i18n="btnUpload">Încarcă o imagine</span></label>
+          <button class="btn" id="bcBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6v12M7 6v12M10.5 6v12M14 6v12M17 6v12M20 6v12"/></svg><span data-i18n="bcBtn">Scanează codul de bare</span></button>
         </div>
         <span class="small muted" data-i18n="dropHint">sau trage / lipește o fotografie aici • JPG, PNG, WebP</span>
       </div>
@@ -177,6 +192,7 @@ input[type=text],input[type=search],select{min-height:46px;border:1px solid var(
       <button class="btn dark" id="go" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg><span data-i18n="btnAnalyze">Analizează compoziția</span></button>
       <button class="btn" id="example" type="button" data-i18n="btnExample">Încearcă un exemplu</button>
       <button class="btn" id="clear" type="button" data-i18n="btnClear">Golește</button>
+      <span id="profPick" hidden class="small" style="display:inline-flex;gap:8px;align-items:center"><label for="profSel" data-i18n="profFor">Analizez pentru:</label><select id="profSel" style="width:auto;min-width:120px"></select></span>
     </div>
     <div id="readMsg"></div>
   </div>
@@ -235,7 +251,8 @@ details.card summary::-webkit-details-marker{display:none}
 
 <section class="view" id="v-istoric" hidden aria-labelledby="h-ist">
   <h1 id="h-ist" style="font-size:clamp(28px,4vw,40px)" data-i18n="histTitle">Istoric analize</h1>
-  <p class="lead" data-i18n="histLead">Ultimele 25 de analize, păstrate doar în acest browser. Se salvează textul, nu fotografiile; la redeschidere, verdictul se recalculează cu datele și profilul actuale.</p>
+  <div class="seg" id="histSeg" role="group" data-i18n-aria="histSegAria"><button type="button" data-hv="istoric" aria-pressed="true" data-i18n="hvHist">Istoric</button><button type="button" data-hv="favs" aria-pressed="false" data-i18n="hvFavs">Produsele mele</button></div>
+  <p class="lead" id="histLeadP"></p>
   <div class="cards" id="histList"></div>
   <div class="bar"><button class="btn" id="histClear" type="button" data-i18n="histClear">Șterge istoricul</button></div>
 </section>
@@ -255,6 +272,14 @@ legend{font-weight:700;padding:0 6px;font-size:18px}
 <section class="view" id="v-profil" hidden aria-labelledby="h-prof">
   <h1 id="h-prof" style="font-size:clamp(28px,4vw,40px)" data-i18n="profTitle">Profilul tău</h1>
   <p class="lead" data-i18n-html="profLead">Personalizează verdictul. Datele rămân <strong>doar pe acest dispozitiv</strong> și nu sunt trimise nicăieri.</p>
+  <fieldset style="margin-bottom:22px" id="profSet">
+    <legend data-i18n="profsTitle">Profiluri</legend>
+    <p class="note" style="margin-top:0" data-i18n="profsNote"></p>
+    <div class="profs" id="profs"></div>
+    <label for="profName" class="small" style="display:block;font-weight:600;margin-top:12px" data-i18n="profNameL">Numele profilului ales</label>
+    <div class="keyrow"><input id="profName" type="text" maxlength="30" autocomplete="off"><button class="btn" id="profDel" type="button" data-i18n="profDel">Șterge profilul</button></div>
+    <div class="bar"><button class="btn" id="profAdd" type="button" data-i18n="profAdd">Adaugă profil</button></div>
+  </fieldset>
   <div class="grid2">
     <fieldset>
       <legend data-i18n="jurLegend">Jurisdicția de referință</legend>
@@ -283,6 +308,18 @@ legend{font-weight:700;padding:0 6px;font-size:18px}
       <p class="note" data-i18n="keyNote">Cheia se trimite doar către api.anthropic.com. Setează o limită lunară de cost în consola Anthropic.</p>
     </div>
   </fieldset>
+  <div class="grid2" style="margin-top:22px">
+    <fieldset id="bcSet">
+      <legend data-i18n="setBcTitle">Cod de bare</legend>
+      <label class="opt"><input type="checkbox" id="setBc"><span><span data-i18n="setBc"></span><small data-i18n="setBcD"></small></span></label>
+    </fieldset>
+    <fieldset id="dispSet">
+      <legend data-i18n="dispTitle">Afișare</legend>
+      <label class="opt"><input type="checkbox" id="setBig"><span><span data-i18n="dispBig"></span><small data-i18n="dispBigD"></small></span></label>
+      <label class="opt"><input type="checkbox" id="setHc"><span><span data-i18n="dispHc"></span><small data-i18n="dispHcD"></small></span></label>
+      <label class="opt"><input type="checkbox" id="setSpeak"><span><span data-i18n="dispSpeak"></span><small data-i18n="dispSpeakD"></small></span></label>
+    </fieldset>
+  </div>
   <div class="panel app" id="appPanel">
     <img src="assets/icon-512.png" alt="" width="96" height="96">
     <div><h2 data-i18n="appTitle">Instalează aplicația</h2>
@@ -293,11 +330,23 @@ legend{font-weight:700;padding:0 6px;font-size:18px}
     <h2 data-i18n="aboutTitle">Despre date și siguranță</h2>
     <p class="small" data-i18n-html="aboutText"></p>
     <p class="small" id="verLine"></p>
-    <div class="bar" style="margin-top:4px"><button class="btn" id="chkUpd" type="button" data-i18n="chkUpd">Verifică actualizările</button><a class="btn" id="repoLink" hidden target="_blank" rel="noopener" data-i18n="repoLink">Proiectul pe GitHub</a></div>
+    <div class="bar" style="margin-top:4px"><button class="btn" id="chkUpd" type="button" data-i18n="chkUpd">Verifică actualizările</button><a class="btn" id="repoLink" hidden target="_blank" rel="noopener" data-i18n="repoLink">Proiectul pe GitHub</a><button class="btn" id="obOpen" type="button" data-i18n="obOpen">Ghid rapid</button><a class="btn" href="confidentialitate.html" data-i18n="privLink">Politica de confidențialitate</a></div>
     <p class="small muted" data-i18n="aboutDisc">Instrument informativ, nu sfat medical sau juridic. Categoriile I/II/III sunt orientative; statutul legal depinde de produs, doză și dată.</p>
   </div>
 </section>
 </main>
+<dialog class="dlg" id="bcDlg" aria-labelledby="bcT"><div class="in">
+  <h2 id="bcT" data-i18n="bcTitle">Scanează codul de bare</h2>
+  <p class="note" style="margin-top:0" data-i18n="bcHint"></p>
+  <div class="bcv" id="bcVid" hidden><video id="bcVideo" playsinline muted></video></div>
+  <div id="bcMsg" aria-live="polite"></div>
+  <label for="bcCode" class="small" style="display:block;font-weight:600;margin-top:10px" data-i18n="bcManual"></label>
+  <div class="keyrow"><input id="bcCode" type="text" inputmode="numeric" autocomplete="off" maxlength="14" data-i18n-ph="bcManualPh"><button class="btn dark" id="bcFind" type="button" data-i18n="bcFind">Caută</button></div>
+  <div class="bar"><label class="btn" for="bcPhotoIn" data-i18n="bcPhoto"></label><button class="btn" id="bcClose" type="button" data-i18n="bcClose">Închide</button></div>
+  <p class="note" data-i18n="bcPriv"></p>
+  <input id="bcPhotoIn" type="file" accept="image/*" capture="environment" class="sr" tabindex="-1">
+</div></dialog>
+<dialog class="dlg" id="obDlg" aria-labelledby="obT"><div class="in" id="obBody"></div></dialog>
 
 <script src="engine.js"></script>
 <script>
@@ -306,7 +355,7 @@ const I18N = {
  ro: {
   brand: "Scan Alimentar", navLabel: "Secțiuni", tabScan: "Scanează", tabNom: "Nomenclator", tabHist: "Istoric", tabProf: "Profil",
   heroTitle: "Fotografiază lista de ingrediente. Afli imediat ce conține.",
-  heroLead: "Fiecare aditiv este comparat cu nomenclatorul internațional (311 substanțe, ediția 4 decembrie 2026) și cu regulile jurisdicției alese în profil.",
+  heroLead: "Fiecare aditiv este comparat cu nomenclatorul internațional ({n} substanțe, ediția din {d}) și cu regulile jurisdicției alese în profil.",
   step1: "Încadrează <strong>doar zona „Ingrediente”</strong>, cu lumină bună și fără reflexii.", step2: "Verifică textul citit — poți corecta orice cuvânt.", step3: "Primești verdictul:",
   sevG: "Sigur", sevY: "Mai puțin sigur", sevR: "Interzis",
   guideSum: "Cum fotografiez corect? Vezi exemplul", guideT1: "Eticheta dreaptă, plană, ocupă cadrul.", guideT2: "Fără reflexii: înclină puțin telefonul față de lumină.",
@@ -327,6 +376,35 @@ const I18N = {
   jurLegend: "Jurisdicția de referință", jurNote: "„Interzis” înseamnă interzis sau neautorizat în jurisdicția aleasă, la data de azi.",
   condTitle: "Situații personale", algTitle: "Alergii și intoleranțe",
   algNote: "Bifează alergiile tale. Un alergen prezent face produsul „interzis pentru tine”; urmele îl fac „mai puțin sigur”. Se caută și denumirile ascunse (zer, cazeinat, tahini, cușcuș…) și aditivii care pot proveni din alergen.",
+  bcBtn: "Scanează codul de bare", bcTitle: "Scanează codul de bare", bcHint: "Îndreaptă camera spre codul de bare al produsului. Se citește singur, în câteva secunde.",
+  bcManual: "Sau scrie cifrele de sub codul de bare", bcManualPh: "de exemplu 5941234567890", bcFind: "Caută", bcClose: "Închide", bcPhoto: "Fotografiază codul de bare",
+  bcPriv: "Se trimite doar numărul codului de bare către Open Food Facts, nu fotografia și nici profilul. Poți opri căutarea din Profil.",
+  bcNoCam: "Camera nu poate fi pornită aici. Scrie cifrele codului sau fotografiază codul de bare.", bcNoCode: "Nu am găsit un cod de bare în imagine. Încearcă mai aproape, cu codul drept și bine luminat.",
+  bcBad: "Codul de bare are 8, 12 sau 13 cifre, iar ultima cifră e de control. Verifică cifrele.", bcLooking: "Caut produsul {c} în Open Food Facts…", bcReading: "Citesc codul de bare…",
+  bcFound: "Ingrediente preluate din Open Food Facts pentru „{p}”. Compară-le cu eticheta din mână: rețetele se mai schimbă.", bcNoIngr: "Am găsit „{p}”, dar fără lista de ingrediente. Fotografiază lista de pe ambalaj.",
+  bcNotFound: "Produsul cu codul {c} nu e încă în Open Food Facts. Fotografiază lista de ingrediente.", bcAddOff: "Adaugă-l în Open Food Facts", bcOffline: "Nu am putut contacta Open Food Facts (poate nu ai internet). Fotografiază lista de ingrediente.",
+  bcAttr: "Date: Open Food Facts, licență ODbL.", offAlg: "Alergeni (Open Food Facts):", offTr: "Poate conține (Open Food Facts):", viaOFF: " • din Open Food Facts",
+  setBcTitle: "Cod de bare", setBc: "Caută ingredientele în Open Food Facts după codul de bare", setBcD: "Se trimite doar numărul codului de bare. Baza Open Food Facts e completată de voluntari, așa că unele produse lipsesc sau au liste vechi.",
+  profsTitle: "Profiluri", profsNote: "Fă câte un profil pentru fiecare membru al familiei. Jurisdicția e comună; situațiile personale și alergiile sunt ale fiecăruia.", profNameL: "Numele profilului ales",
+  profAdd: "Adaugă profil", profDel: "Șterge profilul", profDefault: "Eu", profN: "Profil {n}", profAdded: "Profil nou adăugat. Scrie-i numele și bifează alergiile.", profDelConfirm: "Ștergi profilul „{p}”?",
+  profFor: "Analizez pentru:", famT: "Pentru fiecare:",
+  favAdd: "☆ Salvează în Produsele mele", favSaved: "★ Salvat în Produsele mele", favSavedLive: "Produs salvat în Produsele mele.", favRemoved: "Produs scos din Produsele mele.",
+  hvHist: "Istoric", hvFavs: "Produsele mele", histSegAria: "Ce vezi", favLead: "Produsele pe care le cumperi des. Verdictul se recalculează la fiecare deschidere, cu nomenclatorul și profilul ales acum.",
+  favEmpty: "Nu ai salvat încă niciun produs. După o analiză, apasă „Salvează în Produsele mele”.", favChanged: "Verdictul s-a schimbat de la salvare (era: {v}).",
+  histLeadT: "Ultimele 25 de analize, păstrate doar în acest browser. Se salvează textul, nu fotografiile; la redeschidere, verdictul se recalculează cu datele și profilul actuale.",
+  shareBtn: "Trimite imaginea", sharePers: "Include verdictul pentru profilul ales", shareTitle: "Rezultat Scan Alimentar", shareDl: "Imaginea a fost descărcată.", shareErr: "Imaginea nu a putut fi creată.",
+  cardGen: "Verdict general (aditivi și legislație)", cardPers: "Verdict pentru profilul ales", cardAlg: "Alergeni pe etichetă:", cardNone: "Niciun aditiv din nomenclator în compoziție.",
+  cardFoot: "Analiză informativă, nu sfat medical • nomenclator {d}", cardMore: "și încă {n}",
+  reportBtn: "Raportează o greșeală", reportTitle: "Greșeală în analiză", reportIntro: "Descrie pe scurt ce e greșit (aditiv nerecunoscut, verdict greșit, text citit greșit):",
+  reportText: "Textul analizat:", reportFound: "Aditivi găsiți:",
+  obOpen: "Ghid rapid", obTitle1: "Bun venit în Scan Alimentar", obText1: "Afli în câteva secunde ce aditivi și alergeni are un aliment și dacă e potrivit pentru tine. Gratuit, fără cont și fără reclame.",
+  obQ: "Ce te interesează mai ales?", ob_kids: "Cumpăr pentru copii", ob_alg: "Am alergii sau o dietă strictă", ob_gen: "Vreau să știu ce E-uri mănânc",
+  obTitle2: "Două feluri de a verifica un produs", obText2a: "Codul de bare: cel mai rapid, dacă produsul e în baza Open Food Facts.", obText2b: "Fotografia listei de ingrediente: merge la orice produs. Încadrează doar zona „Ingrediente”.",
+  obTitle3: "Încearcă acum", obText3: "Analizăm o etichetă demonstrativă, ca să vezi cum arată rezultatul. Apoi poți scana orice produs.", obTry: "Încearcă exemplul", obSetAlg: "Setează alergiile mele",
+  obNext: "Înainte", obBack: "Înapoi", obSkip: "Sari peste", obStep: "Pasul {n} din 3",
+  dispTitle: "Afișare", dispBig: "Text mare", dispBigD: "Mărește tot textul și butoanele.", dispHc: "Contrast puternic", dispHcD: "Culori mai tari și contururi mai groase.",
+  dispSpeak: "Citește verdictul cu voce tare", dispSpeakD: "Folosește vocea telefonului, în română dacă e instalată.", speakBtn: "Ascultă verdictul",
+  privLink: "Politica de confidențialitate",
   cg_alimentare: "Alergii și intoleranțe alimentare", cg_aditivi: "Sensibilități la aditivi", cg_metabolice: "Boli metabolice și de sânge", cg_dieta: "Dietă",
   ag_UE: "Obligatoriu de declarat în UE (14)", ag_extra: "Alți alergeni",
   condFound: "Pentru profilul tău", foundWords: "Găsit în compoziție:", sevI: "Informativ",
@@ -402,7 +480,7 @@ const I18N = {
  en: {
   brand: "Scan Alimentar", navLabel: "Sections", tabScan: "Scan", tabNom: "Nomenclature", tabHist: "History", tabProf: "Profile",
   heroTitle: "Photograph the ingredient list. See right away what it contains.",
-  heroLead: "Every additive is checked against the international nomenclature (311 substances, edition of 4 December 2026) and the rules of the jurisdiction chosen in your profile.",
+  heroLead: "Every additive is checked against the international nomenclature ({n} substances, edition of {d}) and the rules of the jurisdiction chosen in your profile.",
   step1: "Frame <strong>only the “Ingredients” area</strong>, in good light and without glare.", step2: "Check the text that was read — you can correct any word.", step3: "You get the verdict:",
   sevG: "Safe", sevY: "Less safe", sevR: "Banned",
   guideSum: "How do I take a good photo? See the example", guideT1: "Label straight and flat, filling the frame.", guideT2: "No glare: tilt the phone slightly away from the light.",
@@ -423,6 +501,35 @@ const I18N = {
   jurLegend: "Reference jurisdiction", jurNote: "“Banned” means banned or not authorised in the chosen jurisdiction, as of today.",
   condTitle: "Personal situations", algTitle: "Allergies and intolerances",
   algNote: "Tick your allergies. A present allergen makes the product “banned for you”; traces make it “less safe”. Hidden names (whey, caseinate, tahini, couscous…) and additives that may come from the allergen are checked too.",
+  bcBtn: "Scan the barcode", bcTitle: "Scan the barcode", bcHint: "Point the camera at the product barcode. It reads by itself in a few seconds.",
+  bcManual: "Or type the digits under the barcode", bcManualPh: "for example 5941234567890", bcFind: "Search", bcClose: "Close", bcPhoto: "Photograph the barcode",
+  bcPriv: "Only the barcode number is sent to Open Food Facts, never the photo or your profile. You can turn the lookup off in Profile.",
+  bcNoCam: "The camera cannot be started here. Type the digits or photograph the barcode.", bcNoCode: "No barcode found in the picture. Try closer, with the code straight and well lit.",
+  bcBad: "A barcode has 8, 12 or 13 digits and the last one is a check digit. Check the digits.", bcLooking: "Looking up product {c} in Open Food Facts…", bcReading: "Reading the barcode…",
+  bcFound: "Ingredients taken from Open Food Facts for “{p}”. Compare them with the label in your hand: recipes change.", bcNoIngr: "Found “{p}”, but without an ingredient list. Photograph the list on the pack.",
+  bcNotFound: "Product {c} is not in Open Food Facts yet. Photograph the ingredient list.", bcAddOff: "Add it to Open Food Facts", bcOffline: "Could not reach Open Food Facts (maybe no internet). Photograph the ingredient list.",
+  bcAttr: "Data: Open Food Facts, ODbL licence.", offAlg: "Allergens (Open Food Facts):", offTr: "May contain (Open Food Facts):", viaOFF: " • from Open Food Facts",
+  setBcTitle: "Barcode", setBc: "Look up ingredients in Open Food Facts by barcode", setBcD: "Only the barcode number is sent. Open Food Facts is filled in by volunteers, so some products are missing or have old lists.",
+  profsTitle: "Profiles", profsNote: "Make one profile for each family member. The jurisdiction is shared; personal situations and allergies belong to each person.", profNameL: "Name of the selected profile",
+  profAdd: "Add profile", profDel: "Delete profile", profDefault: "Me", profN: "Profile {n}", profAdded: "New profile added. Type its name and tick the allergies.", profDelConfirm: "Delete profile “{p}”?",
+  profFor: "Analysing for:", famT: "For each person:",
+  favAdd: "☆ Save to My products", favSaved: "★ Saved to My products", favSavedLive: "Product saved to My products.", favRemoved: "Product removed from My products.",
+  hvHist: "History", hvFavs: "My products", histSegAria: "What you see", favLead: "Products you buy often. The verdict is recalculated every time you open them, with the current nomenclature and selected profile.",
+  favEmpty: "You have not saved any product yet. After an analysis, tap “Save to My products”.", favChanged: "The verdict changed since saving (was: {v}).",
+  histLeadT: "The last 25 analyses, kept only in this browser. The text is saved, not the photos; when reopened, the verdict is recalculated with the current data and profile.",
+  shareBtn: "Share the image", sharePers: "Include the verdict for the selected profile", shareTitle: "Scan Alimentar result", shareDl: "The image was downloaded.", shareErr: "The image could not be created.",
+  cardGen: "General verdict (additives and law)", cardPers: "Verdict for the selected profile", cardAlg: "Allergens on the label:", cardNone: "No additive from the nomenclature in the ingredients.",
+  cardFoot: "Informational analysis, not medical advice • nomenclature {d}", cardMore: "and {n} more",
+  reportBtn: "Report a mistake", reportTitle: "Mistake in analysis", reportIntro: "Briefly describe what is wrong (unrecognised additive, wrong verdict, text read wrongly):",
+  reportText: "Analysed text:", reportFound: "Additives found:",
+  obOpen: "Quick guide", obTitle1: "Welcome to Scan Alimentar", obText1: "Find out in seconds which additives and allergens a food contains and whether it suits you. Free, no account, no ads.",
+  obQ: "What matters most to you?", ob_kids: "I buy for children", ob_alg: "I have allergies or a strict diet", ob_gen: "I want to know which E numbers I eat",
+  obTitle2: "Two ways to check a product", obText2a: "The barcode: fastest, if the product is in the Open Food Facts database.", obText2b: "A photo of the ingredient list: works for any product. Frame only the “Ingredients” area.",
+  obTitle3: "Try it now", obText3: "We analyse a sample label so you can see what the result looks like. Then you can scan any product.", obTry: "Try the example", obSetAlg: "Set my allergies",
+  obNext: "Next", obBack: "Back", obSkip: "Skip", obStep: "Step {n} of 3",
+  dispTitle: "Display", dispBig: "Large text", dispBigD: "Enlarges all text and buttons.", dispHc: "High contrast", dispHcD: "Stronger colours and thicker outlines.",
+  dispSpeak: "Read the verdict aloud", dispSpeakD: "Uses the phone voice.", speakBtn: "Listen to the verdict",
+  privLink: "Privacy policy",
   cg_alimentare: "Food allergies and intolerances", cg_aditivi: "Additive sensitivities", cg_metabolice: "Metabolic and blood disorders", cg_dieta: "Diet",
   ag_UE: "Mandatory to declare in the EU (14)", ag_extra: "Other allergens",
   condFound: "For your profile", foundWords: "Found in the ingredients:", sevI: "Informational",
@@ -517,13 +624,27 @@ const ICON = {
 };
 
 let DATA = null, IDX = null, imgBlob = null, aiCodes = [], aborter = null, lastAnalysis = null, VERSION = null;
-let settings = Object.assign({ engine: "local", model: "claude-sonnet-5-5", remember: false }, store.get("es.settings.v1", {}));
+let settings = Object.assign({ engine: "local", model: "claude-sonnet-5-5", remember: false, barcode: true, big: false, hc: false, speak: false }, store.get("es.settings.v1", {}));
 let apiKey = (() => { try { return localStorage.getItem("es.key.v1") || sessionStorage.getItem("es.key.v1") || ""; } catch { return ""; } })();
 let sel = { x: 0, y: 0, w: 1, h: 1 };
-let profile = Object.assign({ jur: "UE", conditions: [], allergies: [] }, store.get("es.profile.v1", {}));
-if (!Engine.JUR[profile.jur]) profile.jur = "UE";
+/* profiluri de familie: jurisdicția e comună, situațiile și alergiile sunt ale fiecăruia */
+let profs = store.get("es.profiles.v1", null);
+if (!profs || !Array.isArray(profs.list) || !profs.list.length) {
+  const old = store.get("es.profile.v1", {});
+  profs = { active: "p1", jur: old.jur || "UE", list: [{ id: "p1", name: "", conditions: old.conditions || [], allergies: old.allergies || [] }] };
+}
+profs.list.forEach(p => { p.name = String(p.name || "").slice(0, 30); p.conditions = Array.isArray(p.conditions) ? p.conditions : []; p.allergies = Array.isArray(p.allergies) ? p.allergies : []; });
+if (!Engine.JUR[profs.jur]) profs.jur = "UE";
+let profile = null, lastText = "", curBarcode = "";
+const activeP = () => profs.list.find(x => x.id === profs.active) || profs.list[0];
+function bindProfile() { const p = activeP(); profs.active = p.id; profile = { jur: profs.jur, conditions: p.conditions, allergies: p.allergies }; }
+bindProfile();
 
 /* ---------- limbă ---------- */
+function renderHero() {
+  const n = typeof DATA !== "undefined" && DATA ? DATA.count : 311, d = typeof DATA !== "undefined" && DATA ? Engine.fmtDate(DATA.edition) : "—";
+  $("#heroLead").textContent = T("heroLead", { n, d });
+}
 function applyLang() {
   document.documentElement.lang = lang;
   document.title = T("brand");
@@ -535,7 +656,7 @@ function applyLang() {
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   $("#fc").innerHTML = `<option value="">${esc(T("allCats"))}</option><option value="I">${esc(T("catI"))}</option><option value="II">${esc(T("catII"))}</option><option value="III">${esc(T("catIII"))}</option>`;
   $("#ff").innerHTML = `<option value="">${esc(T("allFns"))}</option>` + I18N[lang].fns.map(f => `<option>${esc(f)}</option>`).join("");
-  renderAiState(); renderProfile(); renderSettings(); updateInstall(); renderVersion();
+  renderAiState(); renderProfile(); renderSettings(); updateInstall(); renderVersion(); renderHero();
   if (imgBlob) renderDropImg();
   if (lastAnalysis) runAnalysis(false);
   $("#nomLeadP").textContent = T(nomView === "aditivi" ? "nomLead" : nomView === "alergeni" ? "nomLeadA" : "nomLeadC");
@@ -548,6 +669,7 @@ document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click
 /* ---------- navigare ---------- */
 const VIEWS = ["scaneaza", "nomenclator", "istoric", "profil"];
 function route() {
+  if (location.hash === "#cod" && DATA) { history.replaceState(null, "", "#scaneaza"); setTimeout(bcOpen, 50); }
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "scaneaza";
   VIEWS.forEach(x => { $("#v-" + x).hidden = x !== v; });
   document.querySelectorAll("nav.tabs a").forEach(a => { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -557,7 +679,8 @@ function route() {
 addEventListener("hashchange", route);
 
 /* ---------- profil ---------- */
-function saveProfile() { store.set("es.profile.v1", profile); renderJurTop(); if (lastAnalysis) runAnalysis(false); }
+function storeProfs() { store.set("es.profiles.v1", profs); const p = activeP(); store.set("es.profile.v1", { jur: profs.jur, conditions: p.conditions, allergies: p.allergies }); }
+function saveProfile() { const p = activeP(); p.conditions = profile.conditions; p.allergies = profile.allergies; profs.jur = profile.jur; storeProfs(); renderJurTop(); if (lastAnalysis) runAnalysis(false); }
 function renderJurTop() { $("#jurTop").textContent = T("jurTop", { j: Engine.jname(Engine.JUR[profile.jur], lang) }); }
 function renderProfile() {
   $("#jur").innerHTML = Object.entries(Engine.JUR).map(([k, j]) => `<option value="${k}" ${k === profile.jur ? "selected" : ""}>${esc(Engine.jname(j, lang))}</option>`).join("");
@@ -568,7 +691,7 @@ function renderProfile() {
   const AL = IDX ? IDX.allergens : Engine.ALLERGENS.map(a => ({ k: a.k, n: a.n, n_en: a.n_en, grp: "UE" }));
   const aopt = a => `<label class="opt"><input type="checkbox" data-a="${a.k}" ${profile.allergies.includes(a.k) ? "checked" : ""}><span>${esc(en ? a.n_en : a.n)}</span></label>`;
   $("#algs").innerHTML = ["UE", "extra"].map(g => { const l = AL.filter(a => (a.grp === "UE") === (g === "UE")); return l.length ? `<p class="grp" style="grid-column:1/-1">${esc(T("ag_" + g))}</p>` + l.map(aopt).join("") : ""; }).join("");
-  renderJurTop();
+  renderJurTop(); renderProfs(); renderProfPick();
 }
 $("#jur").addEventListener("change", e => { profile.jur = e.target.value; saveProfile(); live(T("jurChanged")); });
 $("#v-profil").addEventListener("change", e => {
@@ -615,7 +738,7 @@ function setupCrop() {
   c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
 }
 async function onFile(file) {
-  $("#readMsg").innerHTML = ""; dropMsg("");
+  $("#readMsg").innerHTML = ""; dropMsg(""); curBarcode = "";
   try { sessionStorage.removeItem("es.cam"); } catch {}
   try {
     imgBlob = await prepImage(file);
@@ -789,7 +912,7 @@ function itemBody(it) {
 const codeLabel = it => it.cod === "—" ? T("noCode") : it.cod;
 function card(r) {
   const it = r.item, cls = SEVC[r.sev];
-  const via = r.via.includes("AI") ? T("viaAI") : r.via.includes("aproximativ") ? T("viaFuzzy") : r.via.includes("cod incomplet") ? T("viaPartial") : "";
+  const via = r.via.every(v => v === "OFF") ? T("viaOFF") : r.via.includes("AI") ? T("viaAI") : r.via.includes("aproximativ") ? T("viaFuzzy") : r.via.includes("cod incomplet") ? T("viaPartial") : "";
   const pers = r.personal.map(p => `<li><strong>${esc(T("forYou"))}</strong> ${esc(p.why)}</li>`).join("");
   return `<details class="card k-${r.sev}"><summary>
       <div><span class="code">${esc(codeLabel(it))}</span> <span class="small muted">${esc(F(it, "fct"))}${esc(via)}</span><div class="nm">${esc(F(it, "nume"))}</div></div>
@@ -801,11 +924,12 @@ function runAnalysis(save) {
   const text = $("#txt").value.trim();
   if (!text) { $("#result").innerHTML = `<div class="warn">${esc(T("needText"))}</div>`; return; }
   const a = Engine.analyze(text, IDX, { jur: profile.jur, conditions: profile.conditions, allergies: profile.allergies, today: todayISO(), lang }, aiCodes);
+  lastText = text;
   const first = !lastAnalysis || save;
   lastAnalysis = a; renderResult(a, first);
   if (save) {
     const h = store.get("es.history.v1", []);
-    h.unshift({ ts: Date.now(), name: $("#pname").value.trim().slice(0, 80), text: text.slice(0, 8000), ai: aiCodes, v: a.verdict, jur: profile.jur });
+    h.unshift({ ts: Date.now(), name: $("#pname").value.trim().slice(0, 80), text: text.slice(0, 8000), ai: aiCodes, v: a.verdict, jur: profile.jur, code: curBarcode, pid: profs.active });
     store.set("es.history.v1", h.slice(0, 25));
   }
 }
@@ -825,21 +949,28 @@ function renderResult(a, focus) {
   const ing = a.ingredients.length ? `<div class="sec"><h3>${esc(T("ingT"))}</h3><div class="ingr">${a.ingredients.map(i => `<span class="ing ${i.ids.length ? "hit" : ""}">${esc(i.text)}</span>`).join("")}</div><p class="note">${esc(T("ingN"))}</p></div>` : "";
   const unk = a.unknownCodes.length ? `<div class="warn">${esc(T("unk", { c: a.unknownCodes.join(", ") }))}</div>` : "";
   const short = a.textLength < 25 ? `<div class="warn">${esc(T("short"))}</div>` : "";
+  const fam = profs.list.length > 1 ? `<div class="fam"><span class="small"><strong>${esc(T("famT"))}</strong></span>${profs.list.map(p => { const x = Engine.analyze(lastText, IDX, { jur: profs.jur, conditions: p.conditions, allergies: p.allergies, today: todayISO(), lang }, aiCodes); return `<span class="chip ${SEVC[x.verdict]}">${esc(profName(p))}: ${esc(L[x.verdict])}</span>`; }).join("")}</div>` : "";
+  const canSpeak = settings.speak && "speechSynthesis" in window, rep = reportUrl(a);
   $("#result").innerHTML = `
     <div class="verdict ${cls}" role="region" aria-labelledby="vt">${ICON[a.verdict]}
       <div><h2 id="vt" tabindex="-1">${esc(title)}</h2>
         <p>${esc(sub)}${top ? ` <strong>${esc(T("mainReason"))}</strong> ${esc(top)}.` : ""}</p>
-        <div class="counts">${a.counts.r ? `<span class="chip s-r">${esc(T("cR", { n: a.counts.r }))}</span>` : ""}${a.counts.y ? `<span class="chip s-y">${esc(T("cY", { n: a.counts.y }))}</span>` : ""}${a.counts.g ? `<span class="chip s-g">${esc(T("cG", { n: a.counts.g }))}</span>` : ""}<span class="chip s-i">${esc(a.jurName)} • ${esc(Engine.fmtDate(a.today))}</span></div>
+        <div class="counts">${a.counts.r ? `<span class="chip s-r">${esc(T("cR", { n: a.counts.r }))}</span>` : ""}${a.counts.y ? `<span class="chip s-y">${esc(T("cY", { n: a.counts.y }))}</span>` : ""}${a.counts.g ? `<span class="chip s-g">${esc(T("cG", { n: a.counts.g }))}</span>` : ""}<span class="chip s-i">${esc(a.jurName)} • ${esc(Engine.fmtDate(a.today))}</span></div>${fam}
       </div></div>
     ${short}${unk}${nm}${ch}
     ${a.results.length ? `<div class="sec"><h3>${esc(T("found", { n: a.results.length }))}</h3><div class="cards">${a.results.map(card).join("")}</div></div>` :
       `<div class="panel empty"><img src="assets/emblem-sm.webp" alt="" width="110" height="110"><div><h2>${esc(T("noneT"))}</h2><p class="small">${esc(T("noneS"))}</p></div></div>`}
     ${alg}${ing}
-    <div class="bar"><button class="btn" id="copy" type="button">${esc(T("copy"))}</button><button class="btn" id="again" type="button">${esc(T("again"))}</button></div>
+    <div class="bar"><button class="btn" id="fav" type="button" aria-pressed="false"></button><button class="btn dark" id="share" type="button">${esc(T("shareBtn"))}</button><label class="opt" style="min-height:0;padding:0"><input type="checkbox" id="sharePers"><span class="small">${esc(T("sharePers"))}</span></label></div>
+    <div class="bar"><button class="btn" id="copy" type="button">${esc(T("copy"))}</button>${canSpeak ? `<button class="btn" id="speak" type="button">${esc(T("speakBtn"))}</button>` : ""}${rep ? `<a class="btn" id="report" href="${esc(rep)}" target="_blank" rel="noopener">${esc(T("reportBtn"))}</a>` : ""}<button class="btn" id="again" type="button">${esc(T("again"))}</button></div>
     <p class="disc">${esc(T("disc", { d: Engine.fmtDate(DATA.edition) }))}</p>`;
   $("#copy").onclick = copyReport;
-  $("#again").onclick = () => { resetDrop(); $("#txt").value = ""; $("#pname").value = ""; aiCodes = []; lastAnalysis = null; $("#result").innerHTML = ""; $("#readMsg").innerHTML = ""; scrollTo({ top: 0, behavior: "smooth" }); };
-  if (focus) { const vt = $("#vt"); vt.focus({ preventScroll: true }); vt.scrollIntoView({ behavior: "smooth", block: "start" }); live(T("verdictLive", { v: title })); }
+  $("#fav").onclick = toggleFav; renderFavBtn();
+  $("#share").onclick = shareCard;
+  const sayIt = () => speak(title + ". " + (top ? T("mainReason") + " " + top + "." : ""));
+  if ($("#speak")) $("#speak").onclick = sayIt;
+  $("#again").onclick = () => { resetDrop(); $("#txt").value = ""; $("#pname").value = ""; aiCodes = []; curBarcode = ""; lastAnalysis = null; $("#result").innerHTML = ""; $("#readMsg").innerHTML = ""; scrollTo({ top: 0, behavior: "smooth" }); };
+  if (focus) { const vt = $("#vt"); vt.focus({ preventScroll: true }); vt.scrollIntoView({ behavior: "smooth", block: "start" }); live(T("verdictLive", { v: title })); if (canSpeak) sayIt(); }
 }
 async function copyReport() {
   const a = lastAnalysis; if (!a) return; const L = SEVL();
@@ -853,8 +984,8 @@ async function copyReport() {
 }
 $("#go").addEventListener("click", () => runAnalysis(true));
 $("#txt").addEventListener("input", () => { aiCodes = []; });
-$("#clear").addEventListener("click", () => { $("#txt").value = ""; $("#pname").value = ""; aiCodes = []; lastAnalysis = null; $("#result").innerHTML = ""; $("#txt").focus(); });
-$("#example").addEventListener("click", () => { $("#pname").value = T("exName"); $("#txt").value = T("exText"); aiCodes = []; lastAnalysis = null; runAnalysis(false); });
+$("#clear").addEventListener("click", () => { $("#txt").value = ""; $("#pname").value = ""; aiCodes = []; curBarcode = ""; lastAnalysis = null; $("#result").innerHTML = ""; $("#txt").focus(); });
+$("#example").addEventListener("click", () => { $("#pname").value = T("exName"); $("#txt").value = T("exText"); aiCodes = []; curBarcode = ""; lastAnalysis = null; runAnalysis(false); });
 
 /* ---------- nomenclator ---------- */
 let nomShown = 60;
@@ -925,7 +1056,12 @@ $("#fc").addEventListener("change", () => renderNom(true)); $("#ff").addEventLis
 $("#more").addEventListener("click", () => { nomShown += 60; renderNom(false); });
 
 /* ---------- istoric ---------- */
+let histView = "istoric";
+document.querySelectorAll("#histSeg button").forEach(b => b.addEventListener("click", () => { histView = b.dataset.hv; renderHistory(); }));
 function renderHistory() {
+  document.querySelectorAll("#histSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hv === histView)));
+  $("#histLeadP").textContent = T(histView === "favs" ? "favLead" : "histLeadT");
+  if (histView === "favs") { renderFavs(); return; }
   const h = store.get("es.history.v1", []), L = SEVL();
   $("#histList").innerHTML = h.length ? h.map((x, i) => { const cls = SEVC[x.v] || "s-g";
     return `<div class="panel" style="margin-top:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="chip ${cls}">${esc(L[x.v] || L.g)}</span>
@@ -939,6 +1075,9 @@ $("#histList").addEventListener("click", e => {
   const h = store.get("es.history.v1", []), o = b.dataset.open, d = b.dataset.del;
   if (o !== undefined && h[+o]) { const x = h[+o]; $("#txt").value = x.text; $("#pname").value = x.name; aiCodes = x.ai || []; location.hash = "scaneaza"; setTimeout(() => { lastAnalysis = null; runAnalysis(false); }, 50); }
   if (d !== undefined) { h.splice(+d, 1); store.set("es.history.v1", h); renderHistory(); live(T("delLive")); }
+  const fo = b.dataset.fopen, fd = b.dataset.fdel, f = favs();
+  if (fo !== undefined && f[+fo]) { const x = f[+fo]; $("#txt").value = x.text; $("#pname").value = x.name; aiCodes = x.ai || []; curBarcode = x.code || ""; location.hash = "scaneaza"; setTimeout(() => { lastAnalysis = null; runAnalysis(false); }, 50); }
+  if (fd !== undefined) { f.splice(+fd, 1); store.set("es.favs.v1", f); renderHistory(); live(T("favRemoved")); }
 });
 $("#histClear").addEventListener("click", () => { store.set("es.history.v1", []); renderHistory(); live(T("histCleared")); });
 
@@ -1019,11 +1158,321 @@ $("#chkUpd").addEventListener("click", async () => {
   b.disabled = false; b.textContent = T("chkUpd");
 });
 
+/* ---------- profiluri de familie ---------- */
+const profName = p => p.name || T("profDefault");
+function setActive(id) { profs.active = id; bindProfile(); storeProfs(); renderProfile(); if (lastAnalysis) runAnalysis(false); }
+function renderProfs() {
+  $("#profs").innerHTML = profs.list.map(p => `<button class="btn" type="button" data-pid="${esc(p.id)}" aria-pressed="${p.id === profs.active}">${esc(profName(p))}</button>`).join("");
+  if (document.activeElement !== $("#profName")) $("#profName").value = activeP().name;
+  $("#profName").placeholder = T("profDefault");
+  $("#profDel").hidden = profs.list.length < 2;
+}
+function renderProfPick() {
+  $("#profPick").hidden = profs.list.length < 2;
+  $("#profSel").innerHTML = profs.list.map(p => `<option value="${esc(p.id)}" ${p.id === profs.active ? "selected" : ""}>${esc(profName(p))}</option>`).join("");
+}
+$("#profs").addEventListener("click", e => { const b = e.target.closest("[data-pid]"); if (b) setActive(b.dataset.pid); });
+$("#profAdd").addEventListener("click", () => {
+  if (profs.list.length >= 8) return;
+  const id = "p" + Date.now().toString(36);
+  profs.list.push({ id, name: T("profN", { n: profs.list.length + 1 }), conditions: [], allergies: [] });
+  setActive(id); const i = $("#profName"); i.focus(); i.select(); live(T("profAdded"));
+});
+$("#profName").addEventListener("input", e => {
+  activeP().name = e.target.value.slice(0, 30); storeProfs(); renderProfPick();
+  const b = [...document.querySelectorAll("#profs [data-pid]")].find(x => x.dataset.pid === profs.active); if (b) b.textContent = profName(activeP());
+});
+$("#profDel").addEventListener("click", () => {
+  if (profs.list.length < 2) return;
+  const p = activeP(); if (!confirm(T("profDelConfirm", { p: profName(p) }))) return;
+  profs.list = profs.list.filter(x => x !== p); setActive(profs.list[0].id);
+});
+$("#profSel").addEventListener("change", e => setActive(e.target.value));
+
+/* ---------- produsele mele (favorite) ---------- */
+const favs = () => store.get("es.favs.v1", []);
+const favIdx = text => favs().findIndex(f => f.text === text);
+function toggleFav() {
+  if (!lastAnalysis) return;
+  const f = favs(), i = favIdx(lastText);
+  if (i >= 0) { f.splice(i, 1); store.set("es.favs.v1", f); live(T("favRemoved")); }
+  else { f.unshift({ ts: Date.now(), name: $("#pname").value.trim().slice(0, 80), text: lastText.slice(0, 8000), ai: aiCodes, code: curBarcode, v: lastAnalysis.verdict }); store.set("es.favs.v1", f.slice(0, 100)); live(T("favSavedLive")); }
+  renderFavBtn();
+}
+function renderFavBtn() { const b = $("#fav"); if (!b) return; const on = favIdx(lastText) >= 0; b.setAttribute("aria-pressed", String(on)); b.textContent = on ? T("favSaved") : T("favAdd"); }
+function renderFavs() {
+  const f = favs(), L = SEVL();
+  $("#histClear").hidden = true;
+  if (!IDX) { $("#histList").innerHTML = ""; return; }
+  $("#histList").innerHTML = f.length ? f.map((x, i) => {
+    const a = Engine.analyze(x.text, IDX, { jur: profile.jur, conditions: profile.conditions, allergies: profile.allergies, today: todayISO(), lang }, x.ai || []);
+    const changed = a.verdict !== x.v ? `<div class="small" style="color:var(--y)">${esc(T("favChanged", { v: L[x.v] || "—" }))}</div>` : "";
+    return `<div class="panel" style="margin-top:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="chip ${SEVC[a.verdict]}">${esc(L[a.verdict])}</span>
+      <div style="flex:1"><strong>${esc(x.name || T("unnamed"))}</strong><div class="small muted">${x.code ? esc(x.code) + " • " : ""}${esc(String(x.text).slice(0, 90))}…</div>${changed}</div>
+      <button class="btn" type="button" data-fopen="${i}">${esc(T("open"))}</button><button class="btn" type="button" data-fdel="${i}" aria-label="${esc(T("delAria"))}">${esc(T("del"))}</button></div>`;
+  }).join("") : `<div class="panel empty" style="margin-top:0"><img src="assets/emblem-sm.webp" alt="" width="110" height="110"><p class="small">${esc(T("favEmpty"))}</p></div>`;
+}
+
+/* ---------- cardul de rezultat (imagine de trimis) ---------- */
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+function wrapText(x, text, left, y, maxW, lh, maxLines) {
+  const words = String(text).split(/\s+/); let line = "", n = 0;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? line + " " + words[i] : words[i];
+    if (x.measureText(test).width > maxW && line) {
+      n++; if (n === maxLines) { let l = line; while (x.measureText(l + "…").width > maxW && l.length) l = l.slice(0, -1); x.fillText(l + "…", left, y); return y + lh; }
+      x.fillText(line, left, y); y += lh; line = words[i];
+    } else line = test;
+  }
+  if (line) { x.fillText(line, left, y); y += lh; }
+  return y;
+}
+function fitText(x, text, maxW) { let t = String(text); if (x.measureText(t).width <= maxW) return t; while (t.length && x.measureText(t + "…").width > maxW) t = t.slice(0, -1); return t + "…"; }
+async function makeCard(a, pers) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), L = SEVL(), FF = "Archivo, 'Segoe UI', Arial, sans-serif";
+  try { await Promise.all([document.fonts.load(`800 60px Archivo`), document.fonts.load(`600 30px Archivo`)]); } catch {}
+  const COL = { g: ["#2e7d32", "#eaf5eb"], y: ["#8a6200", "#fdf5dc"], r: ["#b71c1c", "#fcebea"] };
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#0f3a66"; x.fillRect(0, 0, W, 150);
+  const logo = await loadImg("assets/logo.png").catch(() => null);
+  if (logo) x.drawImage(logo, 48, 27, 96, 96);
+  x.fillStyle = "#ffffff"; x.font = `800 54px ${FF}`; x.textBaseline = "middle"; x.fillText(T("brand"), logo ? 166 : 48, 77);
+  x.textBaseline = "alphabetic"; x.fillStyle = "#13202d"; x.font = `700 46px ${FF}`;
+  let y = wrapText(x, $("#pname").value.trim() || T("product"), 48, 230, W - 96, 56, 2) + 10;
+  const v = pers ? a.verdict : a.baseVerdict, [fg, bg] = COL[v];
+  x.fillStyle = bg; x.strokeStyle = fg; x.lineWidth = 6;
+  x.beginPath(); if (x.roundRect) x.roundRect(48, y, W - 96, 200, 28); else x.rect(48, y, W - 96, 200); x.fill(); x.stroke();
+  x.fillStyle = fg; x.font = `800 80px ${FF}`; x.fillText(fitText(x, L[v], W - 180), 90, y + 108);
+  x.fillStyle = "#13202d"; x.font = `600 30px ${FF}`; x.fillText(pers ? T("cardPers") : T("cardGen"), 90, y + 162);
+  y += 260;
+  const R = { r: 2, y: 1, g: 0 }, rs = a.results.slice().sort((p, q) => R[q.sev] - R[p.sev]), shown = rs.slice(0, 8);
+  x.font = `600 34px ${FF}`;
+  if (!shown.length) { x.fillStyle = "#566472"; x.fillText(T("cardNone"), 48, y); y += 56; }
+  shown.forEach(r => {
+    const [f2] = COL[r.sev]; x.fillStyle = f2; x.beginPath(); x.arc(64, y - 11, 13, 0, 2 * Math.PI); x.fill();
+    x.fillStyle = "#13202d"; x.font = `600 34px ${FF}`;
+    const lab = L[r.sev]; x.font = `700 28px ${FF}`; const lw = x.measureText(lab).width;
+    x.fillStyle = f2; x.fillText(lab, W - 48 - lw, y);
+    x.fillStyle = "#13202d"; x.font = `600 34px ${FF}`;
+    x.fillText(fitText(x, (r.item.cod === "—" ? "" : r.item.cod + "  ") + F(r.item, "nume").split("(")[0].trim(), W - 160 - lw), 92, y);
+    y += 58;
+  });
+  if (rs.length > shown.length) { x.fillStyle = "#566472"; x.font = `600 28px ${FF}`; x.fillText(T("cardMore", { n: rs.length - shown.length }), 92, y); y += 50; }
+  if (a.allergens.length && y < H - 260) {
+    y += 14; x.fillStyle = "#13202d"; x.font = `700 32px ${FF}`; x.fillText(T("cardAlg"), 48, y); y += 46;
+    x.font = `500 30px ${FF}`; y = wrapText(x, a.allergens.map(z => (lang === "en" ? z.name_en : z.name) + (z.traces ? T("traces") : "")).join(", "), 48, y, W - 96, 42, 3);
+  }
+  x.fillStyle = "#d8dfe6"; x.fillRect(48, H - 140, W - 96, 2);
+  x.fillStyle = "#566472"; x.font = `500 26px ${FF}`;
+  x.fillText(fitText(x, T("cardFoot", { d: Engine.fmtDate(DATA.edition) }), W - 96), 48, H - 92);
+  if (/^https:$/.test(location.protocol)) { x.fillStyle = "#0f3a66"; x.font = `700 28px ${FF}`; x.fillText(fitText(x, location.host + location.pathname.replace(/index\.html$/, ""), W - 96), 48, H - 50); }
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("toBlob")), "image/png"));
+}
+async function shareCard() {
+  if (!lastAnalysis) return;
+  const btn = $("#share"); btn.disabled = true;
+  try {
+    const blob = await makeCard(lastAnalysis, $("#sharePers").checked);
+    const name = "scan-alimentar-" + todayISO() + ".png", file = new File([blob], name, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: T("shareTitle") }).catch(e => { if (e.name !== "AbortError") throw e; });
+    } else {
+      const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = name;
+      document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); live(T("shareDl"));
+    }
+  } catch { live(T("shareErr")); }
+  finally { btn.disabled = false; }
+}
+
+/* ---------- raportarea unei greșeli (fără profil) ---------- */
+function reportUrl(a) {
+  if (!a || !DATA) return null;
+  const L = SEVL(), gh = ghInfo(), to = String(DATA.contact || "").trim();
+  const title = T("reportTitle") + ": " + ($("#pname").value.trim() || T("product"));
+  const body = [T("reportIntro"), "", "", "---", `${T("verdict")}: ${L[a.baseVerdict]} (${a.jurName})`, `Scan Alimentar ${VERSION?.app || ""} • ${Engine.fmtDate(DATA.edition)}`,
+    curBarcode ? `EAN: ${curBarcode}` : "", "", T("reportText"), lastText.slice(0, 1500), "", T("reportFound") + " " + (a.results.map(r => codeLabel(r.item)).join(", ") || "—")].filter((l, i, arr) => l !== "" || arr[i - 1] !== "").join("\n");
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return `mailto:${to}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+  if (gh) return `https://github.com/${gh.owner}/${gh.repo}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+  return null;
+}
+
+/* ---------- afișare: text mare, contrast, voce ---------- */
+function applyDisplay() {
+  const r = document.documentElement; r.classList.toggle("big", !!settings.big); r.classList.toggle("hc", !!settings.hc);
+  $("#setBig").checked = !!settings.big; $("#setHc").checked = !!settings.hc; $("#setSpeak").checked = !!settings.speak; $("#setBc").checked = settings.barcode !== false;
+  $("#setSpeak").disabled = !("speechSynthesis" in window);
+  $("#bcBtn").hidden = settings.barcode === false;
+}
+[["setBig", "big"], ["setHc", "hc"], ["setSpeak", "speak"], ["setBc", "barcode"]].forEach(([id, k]) => $("#" + id).addEventListener("change", e => {
+  settings[k] = e.target.checked; store.set("es.settings.v1", settings); applyDisplay(); if (lastAnalysis) runAnalysis(false);
+}));
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text), want = lang === "en" ? "en" : "ro";
+    u.lang = lang === "en" ? "en-GB" : "ro-RO";
+    const vo = speechSynthesis.getVoices().find(v => (v.lang || "").toLowerCase().startsWith(want)); if (vo) u.voice = vo;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
+/* ---------- cod de bare + Open Food Facts ---------- */
+const ZX = "vendor/zxing-wasm-2.2.4/";
+const OFF_FIELDS = "code,product_name,product_name_ro,product_name_en,brands,ingredients_text,ingredients_text_ro,ingredients_text_en,allergens_tags,traces_tags,additives_tags,image_front_small_url";
+const OFF_AL = { "en:gluten": "gluten", "en:milk": "lapte", "en:eggs": "oua", "en:fish": "peste", "en:crustaceans": "crustacee", "en:molluscs": "moluste", "en:peanuts": "arahide", "en:nuts": "nuci",
+  "en:soybeans": "soia", "en:celery": "telina", "en:mustard": "mustar", "en:sesame-seeds": "susan", "en:sulphur-dioxide-and-sulphites": "sulfiti", "en:lupin": "lupin" };
+const AL_WORD = { gluten: ["gluten", "gluten"], lapte: ["lapte", "milk"], oua: ["ouă", "eggs"], peste: ["pește", "fish"], crustacee: ["crustacee", "crustaceans"], moluste: ["moluște", "molluscs"], arahide: ["arahide", "peanuts"],
+  nuci: ["fructe cu coajă", "tree nuts"], soia: ["soia", "soy"], telina: ["țelină", "celery"], mustar: ["muștar", "mustard"], susan: ["susan", "sesame"], sulfiti: ["sulfiți", "sulphites"], lupin: ["lupin", "lupin"] };
+let bcStream = null, bcTimer = null, bcDetect = null, bcBusy = false;
+const bcMsg = html => { $("#bcMsg").innerHTML = html; };
+function validEAN(c) {
+  if (!/^(\d{8}|\d{12}|\d{13})$/.test(c)) return false;
+  const d = c.padStart(14, "0").split("").map(Number), chk = d.pop();
+  const sum = d.reverse().reduce((t, v, i) => t + v * (i % 2 ? 1 : 3), 0);
+  return (10 - sum % 10) % 10 === chk;
+}
+function frameCanvas(src, max) {
+  const w0 = src.videoWidth || src.width, h0 = src.videoHeight || src.height, k = Math.min(1, max / Math.max(w0, h0));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+  c.getContext("2d", { willReadFrequently: true }).drawImage(src, 0, 0, c.width, c.height); return c;
+}
+async function getDetector() {
+  if (bcDetect) return bcDetect;
+  if ("BarcodeDetector" in window) {
+    try {
+      const f = await BarcodeDetector.getSupportedFormats(), want = ["ean_13", "ean_8", "upc_a", "upc_e"].filter(x => f.includes(x));
+      if (want.length) { const d = new BarcodeDetector({ formats: want }); return bcDetect = async c => { const r = await d.detect(c); return r[0] ? r[0].rawValue : null; }; }
+    } catch {}
+  }
+  if (!window.ZXingWASM) await loadScript(ZX + "zxing-reader.js");
+  ZXingWASM.prepareZXingModule({ overrides: { locateFile: (p, pre) => p.endsWith(".wasm") ? abs(ZX + "zxing_reader.wasm") : pre + p }, fireImmediately: true });
+  return bcDetect = async c => {
+    const img = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+    const r = await ZXingWASM.readBarcodes(img, { formats: ["EAN-13", "EAN-8", "UPC-A", "UPC-E"], tryHarder: true, maxNumberOfSymbols: 1 });
+    return r[0] && r[0].isValid !== false && r[0].text ? r[0].text : null;
+  };
+}
+function bcStop() {
+  clearTimeout(bcTimer); bcTimer = null; bcBusy = false;
+  if (bcStream) { bcStream.getTracks().forEach(t => t.stop()); bcStream = null; }
+  const v = $("#bcVideo"); if (v) v.srcObject = null; $("#bcVid").hidden = true;
+}
+async function bcOpen() {
+  if (settings.barcode === false) return;
+  const d = $("#bcDlg"); bcMsg(""); $("#bcCode").value = "";
+  if (!d.open) d.showModal();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { bcMsg(`<div class="warn">${esc(T("bcNoCam"))}</div>`); return; }
+  try {
+    bcStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    if (!d.open) { bcStop(); return; }
+    const v = $("#bcVideo"); v.srcObject = bcStream; $("#bcVid").hidden = false; await v.play().catch(() => {});
+    const det = await getDetector();
+    const tick = async () => {
+      if (!bcStream) return;
+      if (v.readyState >= 2 && v.videoWidth && !bcBusy) {
+        bcBusy = true;
+        try { const code = await det(frameCanvas(v, 1280)); if (code && /^\d{8,14}$/.test(code)) { bcStop(); bcLookup(code); return; } } catch {}
+        bcBusy = false;
+      }
+      bcTimer = setTimeout(tick, 250);
+    };
+    tick();
+  } catch { bcStop(); bcMsg(`<div class="warn">${esc(T("bcNoCam"))}</div>`); }
+}
+$("#bcBtn").addEventListener("click", bcOpen);
+$("#bcClose").addEventListener("click", () => { bcStop(); $("#bcDlg").close(); });
+$("#bcDlg").addEventListener("close", bcStop);
+$("#bcFind").addEventListener("click", () => { const c = $("#bcCode").value.replace(/\D/g, ""); if (!validEAN(c)) { bcMsg(`<div class="err" role="alert">${esc(T("bcBad"))}</div>`); return; } bcStop(); bcLookup(c); });
+$("#bcCode").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#bcFind").click(); } });
+$("#bcPhotoIn").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  bcStop(); bcMsg(`<p class="note">${esc(T("bcReading"))}</p>`);
+  try {
+    let src; try { src = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch { src = await loadImg(URL.createObjectURL(f)); }
+    const code = await (await getDetector())(frameCanvas(src, 1800)); if (src.close) src.close();
+    if (!code) { bcMsg(`<div class="warn">${esc(T("bcNoCode"))}</div>`); return; }
+    bcLookup(code);
+  } catch { bcMsg(`<div class="warn">${esc(T("bcNoCode"))}</div>`); }
+});
+async function bcLookup(code) {
+  bcMsg(`<p class="note">${esc(T("bcLooking", { c: code }))}</p>`); live(T("bcLooking", { c: code }));
+  let p = null;
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`, { headers: { Accept: "application/json" } });
+    if (r.ok || r.status === 404) { const j = await r.json().catch(() => null); p = j && j.status === 1 && j.product ? j.product : null; }
+    else throw new Error("HTTP " + r.status);
+  } catch { bcMsg(`<div class="warn">${esc(T("bcOffline"))}</div>`); return; }
+  if ($("#bcDlg").open) $("#bcDlg").close();
+  if (location.hash !== "#scaneaza") { location.hash = "scaneaza"; }
+  resetDrop(); curBarcode = code; aiCodes = []; lastAnalysis = null; $("#result").innerHTML = "";
+  const offLink = `<a href="https://world.openfoodfacts.org/product/${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer">${esc(T("bcAddOff"))}</a>`;
+  if (!p) { $("#pname").value = ""; $("#txt").value = ""; $("#readMsg").innerHTML = `<div class="warn">${esc(T("bcNotFound", { c: code }))} ${offLink}</div>`; $("#readMsg").scrollIntoView({ behavior: "smooth", block: "center" }); curBarcode = code; return; }
+  const name = clip([p.product_name_ro || p.product_name || p.product_name_en, String(p.brands || "").split(",")[0]].filter(Boolean).join(" — "), 80);
+  $("#pname").value = name;
+  const ingr = String((lang === "en" ? (p.ingredients_text_en || p.ingredients_text || p.ingredients_text_ro) : (p.ingredients_text_ro || p.ingredients_text || p.ingredients_text_en)) || "").replace(/_/g, "").trim();
+  if (ingr.length < 5) { $("#txt").value = ""; $("#readMsg").innerHTML = `<div class="warn">${esc(T("bcNoIngr", { p: name || code }))}</div>`; $("#readMsg").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  const have = new Set(Engine.detectAllergens(ingr, IDX).filter(z => !z.traces).map(z => z.key)), li = lang === "en" ? 1 : 0;
+  const tag = list => [...new Set((list || []).map(t => OFF_AL[t]).filter(Boolean))];
+  const add = tag(p.allergens_tags).filter(k => !have.has(k)), tr = tag(p.traces_tags).filter(k => !have.has(k) && !add.includes(k));
+  let text = (add.length ? `${T("offAlg")} ${add.map(k => AL_WORD[k][li]).join(", ")}.\n` : "") + ingr + (tr.length ? `\n${T("offTr")} ${tr.map(k => AL_WORD[k][li]).join(", ")}.` : "");
+  $("#txt").value = text.slice(0, 8000);
+  aiCodes = (p.additives_tags || []).slice(0, 80).map(t => ({ code: String(t).replace(/^[a-z]{2}:/, ""), text: "Open Food Facts", src: "OFF" }));
+  runAnalysis(true);
+  const im = /^https:\/\/images\.openfoodfacts\.(org|net)\//.test(p.image_front_small_url || "") ? `<img class="offimg" src="${esc(p.image_front_small_url)}" alt="" referrerpolicy="no-referrer">` : "";
+  $("#readMsg").innerHTML = `<div class="note" style="overflow:hidden">${im}${esc(T("bcFound", { p: name || code }))} ${esc(T("bcAttr"))} ${offLink.replace(esc(T("bcAddOff")), "Open Food Facts")}</div>`;
+}
+
+/* ---------- ghid la prima pornire ---------- */
+let obStep = 0, obChoice = "";
+function obRender() {
+  const dots = `<div class="ob-dots" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i === obStep ? "on" : ""}"></i>`).join("")}</div><p class="small muted" style="margin:6px 0 0">${esc(T("obStep", { n: obStep + 1 }))}</p>`;
+  const body = [
+    `<h2 id="obT">${esc(T("obTitle1"))}</h2><p>${esc(T("obText1"))}</p><p style="font-weight:700;margin-bottom:4px">${esc(T("obQ"))}</p>` +
+      ["kids", "alg", "gen"].map(k => `<label class="radio"><input type="radio" name="obq" value="${k}" ${obChoice === k ? "checked" : ""}><span>${esc(T("ob_" + k))}</span></label>`).join(""),
+    `<h2 id="obT">${esc(T("obTitle2"))}</h2><ul><li>${esc(T("obText2a"))}</li><li>${esc(T("obText2b"))}</li></ul><img src="assets/photo-guide.webp" width="960" height="640" alt="${esc(T("guideAlt"))}">`,
+    `<h2 id="obT">${esc(T("obTitle3"))}</h2><p>${esc(T("obText3"))}</p>`
+  ][obStep];
+  const btns = obStep === 0 ? `<button class="btn" type="button" data-ob="skip">${esc(T("obSkip"))}</button><button class="btn pri" type="button" data-ob="next">${esc(T("obNext"))}</button>`
+    : obStep === 1 ? `<button class="btn" type="button" data-ob="back">${esc(T("obBack"))}</button><button class="btn pri" type="button" data-ob="next">${esc(T("obNext"))}</button>`
+    : `<button class="btn" type="button" data-ob="back">${esc(T("obBack"))}</button>${obChoice === "alg" ? `<button class="btn" type="button" data-ob="alg">${esc(T("obSetAlg"))}</button>` : ""}<button class="btn pri" type="button" data-ob="try">${esc(T("obTry"))}</button>`;
+  $("#obBody").innerHTML = body + dots + `<div class="bar" style="justify-content:flex-end">${btns}</div>`;
+  const f = $("#obBody").querySelector(".btn.pri"); if (f) f.focus();
+}
+function obShow() { obStep = 0; obRender(); const d = $("#obDlg"); if (!d.open) d.showModal(); }
+function obDone() { store.set("es.onboard.v1", true); if ($("#obDlg").open) $("#obDlg").close(); }
+$("#obDlg").addEventListener("close", () => store.set("es.onboard.v1", true));
+$("#obBody").addEventListener("change", e => {
+  if (e.target.name !== "obq") return; obChoice = e.target.value;
+  if (obChoice === "kids" && DATA && DATA.conditions.copii && !profile.conditions.includes("copii")) { profile.conditions = [...profile.conditions, "copii"]; saveProfile(); renderProfile(); }
+});
+$("#obBody").addEventListener("click", e => {
+  const b = e.target.closest("[data-ob]"); if (!b) return; const a = b.dataset.ob;
+  if (a === "next") { obStep = Math.min(2, obStep + 1); obRender(); }
+  else if (a === "back") { obStep = Math.max(0, obStep - 1); obRender(); }
+  else if (a === "skip") obDone();
+  else if (a === "alg") { obDone(); location.hash = "profil"; }
+  else if (a === "try") { obDone(); location.hash = "scaneaza"; $("#example").click(); }
+});
+$("#obOpen").addEventListener("click", obShow);
+
+/* ---------- contor de vizite fără cookie-uri (doar dacă e configurat) ---------- */
+function statPing() {
+  const code = DATA && DATA.stats;
+  if (!code || !/^[a-z0-9-]{2,40}$/.test(code) || location.protocol !== "https:") return;
+  const i = new Image(); i.referrerPolicy = "no-referrer";
+  i.src = `https://${code}.goatcounter.com/count?p=${encodeURIComponent("/app")}&t=${encodeURIComponent("Scan Alimentar")}&rnd=${Math.random().toString(36).slice(2)}`;
+}
+
 /* ---------- pornire ---------- */
-applyLang(); route();
+applyDisplay(); applyLang(); route();
 fetch("data.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(d => {
   DATA = d; IDX = Engine.buildIndex(d); renderVersion(); checkEdition();
-  profile.allergies = profile.allergies.filter(k => IDX.alByKey[k]); profile.conditions = profile.conditions.filter(k => d.conditions[k]); renderProfile();
+  profs.list.forEach(p => { p.allergies = p.allergies.filter(k => IDX.alByKey[k]); p.conditions = p.conditions.filter(k => d.conditions[k]); }); bindProfile(); renderProfile();
+  renderHero(); statPing();
+  if (location.hash === "#cod") { history.replaceState(null, "", "#scaneaza"); route(); bcOpen(); }
+  else if (!store.get("es.onboard.v1", false)) obShow();
   if (!$("#v-nomenclator").hidden) renderNom(true);
 }).catch(e => { $("#result").innerHTML = `<div class="err" role="alert">${esc(T("loadErr", { m: e.message }))}</div>`; });
 fetch("version.json", { cache: "no-cache" }).then(r => r.json()).then(v => { VERSION = v; renderVersion(); }).catch(() => {});

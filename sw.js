@@ -1,8 +1,8 @@
 /* Service worker Scan Alimentar — generat de tools/build-data.js. Nu edita sw.js direct. */
-const VERSION = "1.1.0-752068a4776c";
+const VERSION = "1.2.0-609d6b47459c";
 const CACHE = "scan-alimentar-" + VERSION;
-const VENDOR = "scan-alimentar-vendor-5.1.1";
-const CORE = ["./", "index.html", "engine.js", "data.json", "version.json", "manifest.webmanifest",
+const VENDOR = "scan-alimentar-vendor-5.1.1-zx2.2.4";
+const CORE = ["./", "index.html", "confidentialitate.html", "engine.js", "data.json", "version.json", "manifest.webmanifest",
   "assets/logo.png", "assets/favicon.png", "assets/emblem.webp", "assets/emblem-sm.webp", "assets/photo-guide.webp",
   "assets/icon-192.png", "assets/icon-512.png", "vendor/fonts/archivo-latin-standard-normal.woff2", "vendor/fonts/archivo-latin-ext-standard-normal.woff2"];
 
@@ -16,7 +16,7 @@ self.addEventListener("message", e => { if (e.data === "SKIP_WAITING") self.skip
 
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin) return; // API-ul Claude și alte domenii trec direct
+  if (req.method !== "GET" || url.origin !== self.location.origin) return; // API-ul Claude, Open Food Facts și alte domenii trec direct
   if (url.pathname.includes("/vendor/")) { // fișiere fixe, versionate în cale: întâi din cache
     e.respondWith(caches.open(VENDOR).then(c => c.match(req).then(hit => hit || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }))));
     return;

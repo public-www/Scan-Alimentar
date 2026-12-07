@@ -1,16 +1,62 @@
 {
+  "id": "./",
   "name": "Scan Alimentar",
   "short_name": "Scan Alimentar",
-  "description": "Fotografiezi lista de ingrediente și afli dacă alimentul este sigur, mai puțin sigur sau interzis.",
+  "description": "Scanezi codul de bare sau fotografiezi lista de ingrediente și afli dacă alimentul este sigur, mai puțin sigur sau interzis pentru tine. Gratuit, fără cont, fără reclame.",
   "lang": "ro",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f3f6f9",
   "theme_color": "#0f3a66",
+  "categories": [
+    "food",
+    "health",
+    "lifestyle"
+  ],
   "icons": [
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "assets/shield-180.png", "sizes": "180x180", "type": "image/png" }
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/shield-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Scanează codul de bare",
+      "short_name": "Cod de bare",
+      "url": "./index.html#cod",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Produsele mele",
+      "short_name": "Produsele mele",
+      "url": "./index.html#istoric",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

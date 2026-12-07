@@ -1,6 +1,6 @@
 # Scan Alimentar
 
-Fotografiezi lista de ingrediente de pe un aliment și afli dacă este **sigur**, **mai puțin sigur** sau **interzis**, cu fișă pentru fiecare aditiv: cod E/INS, funcție, ADI, riscuri, statut pe jurisdicții și surse. Interfața și nomenclatorul sunt în română și engleză.
+Scanezi codul de bare sau fotografiezi lista de ingrediente de pe un aliment și afli dacă este **sigur**, **mai puțin sigur** sau **interzis**, cu fișă pentru fiecare aditiv: cod E/INS, funcție, ADI, riscuri, statut pe jurisdicții și surse. Interfața și nomenclatorul sunt în română și engleză.
 
 - **Aplicație web** (GitHub Pages): merge pe telefon și pe calculator, se poate instala ca aplicație (PWA) și funcționează fără internet.
 - **Aplicație pentru calculator** (Windows, macOS, Linux): se construiește automat pe GitHub și se actualizează singură.
@@ -11,7 +11,22 @@ Fotografiezi lista de ingrediente de pe un aliment și afli dacă este **sigur**
 1. Creează un depozit nou pe GitHub (de exemplu `scan-alimentar`) și urcă tot conținutul acestui folder.
 2. În depozit: **Settings → Pages → Source: GitHub Actions**.
 3. Orice modificare pe ramura `main` publică site-ul la `https://<utilizator>.github.io/scan-alimentar/`.
-4. Pentru aplicația de calculator: **Releases → Draft a new release → Choose a tag → `v1.0.0` → Publish**. GitHub construiește installerele în 15–25 de minute și le atașează versiunii.
+4. Pentru aplicația de calculator: **Releases → Draft a new release → Choose a tag → `v1.2.0` → Publish**. GitHub construiește installerele în 15–25 de minute și le atașează versiunii.
+
+## Setări în `data/config.json` (versiunea 1.2)
+
+- `"contact"`: adresa de e-mail la care ajung mesajele „Raportează o greșeală”. Gol = se deschide pagina **Issues** a depozitului GitHub.
+- `"goatcounter"`: codul contului de pe goatcounter.com (de ex. `scan-alimentar`) pentru numărarea vizitelor fără cookie-uri. Gol = nimic nu se numără.
+
+## Publicare în Google Play (opțional)
+
+1. Site-ul trebuie să fie publicat pe GitHub Pages (adresă https).
+2. Deschide **pwabuilder.com**, introdu adresa site-ului → **Package for stores → Android** → descarcă pachetul (`.aab` + cheia de semnare; păstrează cheia, e necesară la fiecare actualizare).
+3. Urcă fișierul `assetlinks.json` primit de la PWABuilder în folderul `.well-known/` al depozitului (ca bara de adresă să dispară în aplicație).
+4. În **Google Play Console** (taxă unică de înregistrare): aplicație nouă → urcă `.aab`, completează fișa (descriere, capturi), la **Politica de confidențialitate** pune `https://<utilizator>.github.io/scan-alimentar/confidentialitate.html`, la **Siguranța datelor**: „nu colectează date”, „nu partajează date”.
+5. Conturile personale noi trebuie să facă un test închis (minimum 12 testeri, 14 zile) înainte de publicarea în producție.
+
+Datele noi (nomenclatorul) se actualizează singure și în aplicația din Play, fără versiune nouă.
 
 ## Actualizarea nomenclatorului (de câteva ori pe an)
 
@@ -82,10 +97,11 @@ cd desktop && npm install && npm start
 
 ```
 index.html, engine.js        aplicația și motorul de analiză (verdictul se calculează pe dispozitiv)
+confidentialitate.html       politica de confidențialitate (RO + EN), cerută de Google Play
 data.json, version.json, sw.js   generate de tools/build-data.js — nu le edita de mână
 data/                        tabelele editabile (nomenclator, surse, configurare)
 assets/                      logo, iconițe, ilustrații
-vendor/                      Tesseract.js 5.1.1 (citire text, Apache-2.0) și fontul Archivo (OFL)
+vendor/                      Tesseract.js 5.1.1 (citire text, Apache-2.0), zxing-wasm 2.2.4 (cod de bare, MIT) și fontul Archivo (OFL)
 tests/                       testele motorului (inclusiv etichete reale fotografiate)
 desktop/                     aplicația Electron (main.js, configurare installere)
 .github/workflows/           publicarea site-ului și construirea aplicației desktop
@@ -95,7 +111,8 @@ desktop/                     aplicația Electron (main.js, configurare installer
 
 - Citirea implicită se face local (Tesseract): fotografia nu părăsește dispozitivul.
 - Citirea opțională cu Claude API trimite doar zona decupată la `api.anthropic.com`, cu cheia utilizatorului. Cheia stă doar pe dispozitivul lui.
-- Profilul, alergiile și istoricul rămân în browser. Nu există server, conturi sau bază de date.
+- Codul de bare: se trimite doar numărul lui la `world.openfoodfacts.org` (se poate opri din Profil).
+- Profilurile, alergiile, istoricul și „Produsele mele” rămân în browser. Nu există server, conturi sau bază de date. Cardul de trimis nu conține profilul.
 - Pagina are politică de securitate strictă (CSP): încarcă doar fișierele proprii. Aplicația desktop rulează izolată (`contextIsolation`, `sandbox`) și deschide linkurile externe în browser.
 
 ## Note

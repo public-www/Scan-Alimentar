@@ -8,7 +8,7 @@ const path = require("path");
 const ROOT = path.join(__dirname, "..");
 const target = process.argv[2];
 if (!target) { console.error("Folosire: node tools/copy-web.js <folder-țintă>"); process.exit(1); }
-const FILES = ["index.html", "engine.js", "data.json", "version.json", "sw.js", "manifest.webmanifest"];
+const FILES = ["index.html", "confidentialitate.html", "engine.js", "data.json", "version.json", "sw.js", "manifest.webmanifest"];
 const DIRS = ["assets", "vendor"];
 const dest = path.resolve(ROOT, target);
 fs.rmSync(dest, { recursive: true, force: true });
@@ -18,5 +18,6 @@ for (const f of FILES) {
   fs.copyFileSync(path.join(ROOT, f), path.join(dest, f));
 }
 for (const d of DIRS) fs.cpSync(path.join(ROOT, d), path.join(dest, d), { recursive: true });
+if (fs.existsSync(path.join(ROOT, ".well-known"))) fs.cpSync(path.join(ROOT, ".well-known"), path.join(dest, ".well-known"), { recursive: true }); // assetlinks.json pentru Google Play
 fs.writeFileSync(path.join(dest, ".nojekyll"), "");
 console.log(`✔ Aplicația web a fost copiată în ${path.relative(ROOT, dest) || "."}`);

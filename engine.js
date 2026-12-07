@@ -315,8 +315,8 @@
     var names = findAliases(nm, idx, taken);
     var hits = codes.filter(function (c) { return c.item; }).map(function (c) { return { start: c.start, end: c.end, item: c.item, via: c.partial ? "cod incomplet" : "cod", raw: c.raw }; }).concat(names);
     (extraCodes || []).forEach(function (x) {
-      var k = norm(x.code).replace(/\s/g, ""), it = idx.byKey[k];
-      if (it) hits.push({ start: -1, end: -1, item: it, via: "AI", raw: x.text || x.code });
+      var k = norm(String(x.code).replace(/^[a-z]{2}:/i, "")).replace(/\s/g, ""), it = idx.byKey[k] || idx.byKey[k.replace(/(iv|v|i{1,3})$/, "")];
+      if (it) hits.push({ start: -1, end: -1, item: it, via: x.src || "AI", raw: x.text || x.code });
     });
     var unknownCodes = uniq(codes.filter(function (c) { return !c.item; }).map(function (c) { return c.raw; }));
 

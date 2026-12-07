@@ -1,4 +1,6 @@
 {
   "editie": "2026-12-07",
-  "descriere": "Ediția nomenclatorului. Schimbă data la fiecare actualizare a tabelelor. Situațiile personale sunt în data/afectiuni.csv, alergenii în data/alergeni.csv."
+  "contact": "",
+  "goatcounter": "",
+  "descriere": "Ediția nomenclatorului: schimbă data la fiecare actualizare a tabelelor. contact = adresa de e-mail pentru butonul „Raportează o greșeală” (gol = pagina GitHub Issues a proiectului). goatcounter = codul contului GoatCounter pentru numărarea vizitelor fără cookie-uri (gol = dezactivat). Situațiile personale sunt în data/afectiuni.csv, alergenii în data/alergeni.csv."
 }

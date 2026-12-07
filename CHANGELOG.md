@@ -1,5 +1,19 @@
 # Istoric versiuni
 
+## 1.2.0 — 8 decembrie 2026
+
+- Cod de bare: buton „Scanează codul de bare” (cameră live, fotografie sau cifre scrise de mână, cu verificarea cifrei de control). Ingredientele, alergenii și aditivii vin din Open Food Facts; dacă produsul lipsește, aplicația cere fotografia listei de ingrediente și oferă linkul de adăugare. Se trimite doar numărul codului. Se poate opri din Profil.
+- Profiluri de familie (până la 8): fiecare cu alergiile și situațiile lui, schimbare rapidă din pagina de scanare și rândul „Pentru fiecare” în rezultat.
+- „Produsele mele”: produsele sigure salvate cu o atingere; verdictul se recalculează la fiecare deschidere și apare un semn dacă s-a schimbat.
+- „Trimite imaginea”: card PNG cu verdictul și aditivii, gata de WhatsApp. Implicit fără verdictul personal; nu conține niciodată profilul.
+- „Raportează o greșeală”: e-mail sau GitHub Issue cu textul analizat completat (fără profil).
+- Citire ușoară: text mai mare, contrast ridicat, citirea verdictului cu voce.
+- Ghid la prima pornire, în 3 pași, cu exemplu demonstrativ (se poate redeschide din Profil).
+- Pregătire pentru Google Play: pagina `confidentialitate.html`, manifest cu scurtături („Cod de bare”, „Produsele mele”).
+- Opțional: numărarea vizitelor fără cookie-uri (GoatCounter), activată doar dacă se completează codul în `data/config.json`.
+- Textul de pe pagina de scanare arată automat numărul de substanțe și ediția nomenclatorului.
+- 95 de teste automate (3 noi pentru codurile din Open Food Facts).
+
 ## 1.1.0 — 7 decembrie 2026
 
 - Alergeni: 17 (cei 14 din UE + hrișcă, insecte comestibile, carmin), cu peste 300 de denumiri ascunse în română și engleză, excluderi („unt de cacao” nu e lapte, „alune de pământ” sunt arahide) și excepții legale („sirop de glucoză din grâu”, „ulei de soia complet rafinat”).
