@@ -1,5 +1,5 @@
 /* Service worker Scan Alimentar — generat de tools/build-data.js. Nu edita sw.js direct. */
-const VERSION = "1.2.0-609d6b47459c";
+const VERSION = "1.2.1-609d6b47459c";
 const CACHE = "scan-alimentar-" + VERSION;
 const VENDOR = "scan-alimentar-vendor-5.1.1-zx2.2.4";
 const CORE = ["./", "index.html", "confidentialitate.html", "engine.js", "data.json", "version.json", "manifest.webmanifest",

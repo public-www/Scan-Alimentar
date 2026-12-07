@@ -42,7 +42,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
 .s-g{color:var(--g);background:var(--gbg)}.s-y{color:var(--y);background:var(--ybg)}.s-r{color:var(--r);background:var(--rbg)}.s-i{color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent)}
 .muted{color:var(--mute)}.small{font-size:14px}
-html.big body{zoom:1.18}
+/* „Text mare”: zoom doar pe conținut. Pe iPhone (WebKit), zoom pe body mută bara fixă de jos la derulare. */
+html.big main,html.big .upd,html.big header .logo,html.big header .lang,html.big dialog.dlg>.in{zoom:1.18}
+html.big nav.tabs a{font-size:15px}html.big nav.tabs a svg{width:24px;height:24px}
 html.hc{color-scheme:light;--bg:#fff;--paper:#fff;--ink:#000;--mute:#1d1d1d;--line:#3a3a3a;--brand:#002b55;--brandbg:#002b55;--g:#0a5a0e;--gbg:#e3f3e4;--y:#6a4300;--ybg:#fff1c9;--r:#8e0000;--rbg:#ffe3e1;--act:#a33f00}
 html.hc .btn,html.hc fieldset,html.hc details.card,html.hc .panel,html.hc input,html.hc select,html.hc textarea,html.hc .chip{border-width:2px;border-style:solid}
 dialog.dlg{border:0;border-radius:20px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -76,7 +78,8 @@ nav.tabs a[aria-current=page]{background:rgba(255,255,255,.14);color:#fff}
 @media(max-width:860px){.jur{display:none}}
 @media(max-width:760px){nav.tabs{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--paper);border-top:1px solid var(--line);justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 nav.tabs a{flex-direction:column;gap:2px;font-size:12px;color:var(--mute);padding:6px 4px;flex:1;justify-content:center}
-nav.tabs a[aria-current=page]{background:transparent;color:var(--brand)}body{padding-bottom:76px}.lang{margin-left:auto}}
+nav.tabs a[aria-current=page]{background:transparent;color:var(--brand)}body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}html.big body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}.lang{margin-left:auto}
+nav.tabs{-webkit-transform:translateZ(0);transform:translateZ(0);will-change:transform}html.big nav.tabs a{font-size:14px}}
 </style>
 <header>
   <div class="wrap top">

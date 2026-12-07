@@ -1,5 +1,10 @@
 # Istoric versiuni
 
+## 1.2.1 — 8 decembrie 2026
+
+- iPhone: bara de jos (Scanează, Nomenclator, Istoric, Profil) rămâne fixă la derulare și cu „Text mare” pornit. Mărirea se aplică acum doar conținutului, iar bara are text și iconițe mai mari separat.
+- Ultimele butoane din pagină nu mai rămân ascunse sub bara de jos.
+
 ## 1.2.0 — 8 decembrie 2026
 
 - Cod de bare: buton „Scanează codul de bare” (cameră live, fotografie sau cifre scrise de mână, cu verificarea cifrei de control). Ingredientele, alergenii și aditivii vin din Open Food Facts; dacă produsul lipsește, aplicația cere fotografia listei de ingrediente și oferă linkul de adăugare. Se trimite doar numărul codului. Se poate opri din Profil.
