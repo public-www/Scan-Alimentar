@@ -190,6 +190,13 @@ input[type=text],input[type=search],select{min-height:46px;border:1px solid var(
 .verdict p{margin:6px 0 0;color:var(--ink)}
 .counts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .sec{margin-top:26px}.sec>h3{font-size:20px;margin-bottom:10px}
+.chits{display:grid;gap:10px}.chit{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--brand);border-radius:12px;padding:12px 16px}
+.chit.k-r{border-left-color:var(--r)}.chit.k-y{border-left-color:var(--y)}.chit p{margin:6px 0 0;font-size:15px}.chit .small{font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0 4px;background:var(--paper)}
+.seg button{border:0;background:transparent;padding:10px 18px;min-height:44px;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+.grp{font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:16px 0 2px}.grp:first-child{margin-top:4px}
+.jurs{display:flex;flex-wrap:wrap;gap:6px}
 .cards{display:grid;gap:10px}
 details.card{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px}
 details.card.k-r{border-left-color:var(--r)}details.card.k-y{border-left-color:var(--y)}details.card.k-g{border-left-color:var(--g)}
@@ -213,7 +220,8 @@ details.card summary::-webkit-details-marker{display:none}
 
 <section class="view" id="v-nomenclator" hidden aria-labelledby="h-nom">
   <h1 id="h-nom" style="font-size:clamp(28px,4vw,40px)" data-i18n="nomTitle">Nomenclatorul aditivilor</h1>
-  <p class="lead" data-i18n="nomLead">Caută după denumire, sinonim sau cod E. Fiecare fișă are ADI, riscuri, statut pe jurisdicții și surse.</p>
+  <p class="lead" id="nomLeadP">Caută după denumire, sinonim sau cod E. Fiecare fișă are ADI, riscuri, statut pe jurisdicții și surse.</p>
+  <div class="seg" id="nomSeg" role="group" data-i18n-aria="nomSegAria"><button type="button" data-nv="aditivi" aria-pressed="true" data-i18n="nvAdd">Aditivi</button><button type="button" data-nv="alergeni" aria-pressed="false" data-i18n="nvAlg">Alergeni</button><button type="button" data-nv="afectiuni" aria-pressed="false" data-i18n="nvCond">Afecțiuni</button></div>
   <div class="bar" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px" id="nomBar">
     <label class="sr" for="q" data-i18n="search">Caută</label><input id="q" type="search" autocomplete="off" data-i18n-ph="qPh">
     <label class="sr" for="fc" data-i18n="category">Categorie</label><select id="fc"></select>
@@ -318,7 +326,22 @@ const I18N = {
   profTitle: "Profilul tău", profLead: "Personalizează verdictul. Datele rămân <strong>doar pe acest dispozitiv</strong> și nu sunt trimise nicăieri.",
   jurLegend: "Jurisdicția de referință", jurNote: "„Interzis” înseamnă interzis sau neautorizat în jurisdicția aleasă, la data de azi.",
   condTitle: "Situații personale", algTitle: "Alergii și intoleranțe",
-  algNote: "Cei 14 alergeni pe care UE îi obligă să fie declarați. Prezența unui alergen ales face produsul „interzis pentru tine”; urmele îl fac „mai puțin sigur”.",
+  algNote: "Bifează alergiile tale. Un alergen prezent face produsul „interzis pentru tine”; urmele îl fac „mai puțin sigur”. Se caută și denumirile ascunse (zer, cazeinat, tahini, cușcuș…) și aditivii care pot proveni din alergen.",
+  cg_alimentare: "Alergii și intoleranțe alimentare", cg_aditivi: "Sensibilități la aditivi", cg_metabolice: "Boli metabolice și de sânge", cg_dieta: "Dietă",
+  ag_UE: "Obligatoriu de declarat în UE (14)", ag_extra: "Alți alergeni",
+  condFound: "Pentru profilul tău", foundWords: "Găsit în compoziție:", sevI: "Informativ",
+  notMand: "În {j}, declararea ca alergen nu este obligatorie pentru: {l}. Citește atent toată lista de ingrediente și întreabă producătorul dacă ai dubii.",
+  exemptN: "Exceptate legal de la declararea alergenului (procesate, proteina alergenă practic eliminată): {l}",
+  mandYes: "obligatoriu de declarat aici", mandNo: "neobligatoriu de declarat aici",
+  nvAdd: "Aditivi", nvAlg: "Alergeni", nvCond: "Afecțiuni", nomSegAria: "Ce răsfoiești",
+  nomLeadA: "Alergenii pe care îi caută aplicația: denumirile de pe etichetă, unde sunt obligatoriu de declarat, excepțiile legale, reacțiile încrucișate și aditivii legați.",
+  nomLeadC: "Situațiile personale din profil: ce semnalează aplicația, cât de sever și pe ce surse se bazează.",
+  dTerms: "Denumiri căutate pe etichetă", dJur: "Declarare obligatorie", dExc: "Excepții legale", dCross: "Reacții încrucișate", dAdd: "Aditivi legați", dConds: "Afecțiuni asociate",
+  dFlags: "Ingrediente semnalate", dCodes: "Aditivi semnalați", dNul: "Excepție", dAlLinks: "Legături cu alergeni", dCondL: "Situații personale",
+  grpUE: "Obligatoriu în UE", grpExtra: "Suplimentar", noneJur: "fără obligație specială de declarare",
+  jurN: { UE: "UE", UK: "Regatul Unit", SUA: "SUA", CAN: "Canada", IND: "India", AU: "Australia și Noua Zeelandă", JP: "Japonia", CODEX: "Codex" },
+  tipN: { derivat: "provine din alergen", sursa: "poate proveni din alergen", incrucisat: "reacție încrucișată", exceptat: "exceptat", nu: "nu provine din alergen" },
+  sevL: { r: "evitat strict", y: "precauție", i: "informativ" }, alSearchPh: "Caută un alergen, o denumire sau un cod E", condSearchPh: "Caută o afecțiune sau un ingredient",
   ocrTitle: "Citirea etichetei", ocrLocal: "Locală (recomandat)", ocrLocalD: "Gratuită și privată: fotografia nu părăsește dispozitivul. Funcționează și fără internet după prima folosire.",
   ocrClaude: "Claude API (opțional, mai precisă)", ocrClaudeD: "Citește mai bine etichetele curbate, lucioase sau în mai multe limbi. Fotografia decupată se trimite la Anthropic. Necesită o cheie API proprie (cost per citire).",
   keyLabel: "Cheie API Anthropic", keyDel: "Șterge cheia", keyRem: "Ține minte cheia pe acest dispozitiv", keyRemD: "Altfel se uită la închiderea aplicației. Nu bifa pe un calculator folosit de mai multe persoane.",
@@ -399,7 +422,22 @@ const I18N = {
   profTitle: "Your profile", profLead: "Personalise the verdict. Your data stays <strong>only on this device</strong> and is never sent anywhere.",
   jurLegend: "Reference jurisdiction", jurNote: "“Banned” means banned or not authorised in the chosen jurisdiction, as of today.",
   condTitle: "Personal situations", algTitle: "Allergies and intolerances",
-  algNote: "The 14 allergens the EU requires to be declared. A selected allergen makes the product “banned for you”; traces make it “less safe”.",
+  algNote: "Tick your allergies. A present allergen makes the product “banned for you”; traces make it “less safe”. Hidden names (whey, caseinate, tahini, couscous…) and additives that may come from the allergen are checked too.",
+  cg_alimentare: "Food allergies and intolerances", cg_aditivi: "Additive sensitivities", cg_metabolice: "Metabolic and blood disorders", cg_dieta: "Diet",
+  ag_UE: "Mandatory to declare in the EU (14)", ag_extra: "Other allergens",
+  condFound: "For your profile", foundWords: "Found in the ingredients:", sevI: "Informational",
+  notMand: "In {j}, allergen declaration is not mandatory for: {l}. Read the whole ingredient list carefully and ask the manufacturer if in doubt.",
+  exemptN: "Legally exempt from allergen declaration (processed, allergenic protein practically removed): {l}",
+  mandYes: "mandatory to declare here", mandNo: "not mandatory to declare here",
+  nvAdd: "Additives", nvAlg: "Allergens", nvCond: "Conditions", nomSegAria: "What you are browsing",
+  nomLeadA: "The allergens the app looks for: names on the label, where declaration is mandatory, legal exemptions, cross-reactions and linked additives.",
+  nomLeadC: "The personal situations in your profile: what the app flags, how severely and on which sources.",
+  dTerms: "Names looked for on the label", dJur: "Mandatory declaration", dExc: "Legal exemptions", dCross: "Cross-reactions", dAdd: "Linked additives", dConds: "Associated conditions",
+  dFlags: "Ingredients flagged", dCodes: "Additives flagged", dNul: "Exception", dAlLinks: "Allergen links", dCondL: "Personal situations",
+  grpUE: "Mandatory in the EU", grpExtra: "Additional", noneJur: "no special declaration requirement",
+  jurN: { UE: "EU", UK: "United Kingdom", SUA: "USA", CAN: "Canada", IND: "India", AU: "Australia and New Zealand", JP: "Japan", CODEX: "Codex" },
+  tipN: { derivat: "derived from the allergen", sursa: "may be derived from the allergen", incrucisat: "cross-reaction", exceptat: "exempt", nu: "not derived from the allergen" },
+  sevL: { r: "strictly avoid", y: "caution", i: "informational" }, alSearchPh: "Search an allergen, a name or an E number", condSearchPh: "Search a condition or an ingredient",
   ocrTitle: "Label reading", ocrLocal: "Local (recommended)", ocrLocalD: "Free and private: the photo never leaves the device. Works offline after first use.",
   ocrClaude: "Claude API (optional, more accurate)", ocrClaudeD: "Reads curved, glossy or multilingual labels better. The cropped photo is sent to Anthropic. Requires your own API key (cost per reading).",
   keyLabel: "Anthropic API key", keyDel: "Delete key", keyRem: "Remember the key on this device", keyRemD: "Otherwise it is forgotten when the app closes. Do not tick on a shared computer.",
@@ -500,6 +538,8 @@ function applyLang() {
   renderAiState(); renderProfile(); renderSettings(); updateInstall(); renderVersion();
   if (imgBlob) renderDropImg();
   if (lastAnalysis) runAnalysis(false);
+  $("#nomLeadP").textContent = T(nomView === "aditivi" ? "nomLead" : nomView === "alergeni" ? "nomLeadA" : "nomLeadC");
+  if (nomView !== "aditivi") $("#q").placeholder = T(nomView === "alergeni" ? "alSearchPh" : "condSearchPh");
   if (DATA && !$("#v-nomenclator").hidden) renderNom(true);
   if (!$("#v-istoric").hidden) renderHistory();
 }
@@ -521,8 +561,13 @@ function saveProfile() { store.set("es.profile.v1", profile); renderJurTop(); if
 function renderJurTop() { $("#jurTop").textContent = T("jurTop", { j: Engine.jname(Engine.JUR[profile.jur], lang) }); }
 function renderProfile() {
   $("#jur").innerHTML = Object.entries(Engine.JUR).map(([k, j]) => `<option value="${k}" ${k === profile.jur ? "selected" : ""}>${esc(Engine.jname(j, lang))}</option>`).join("");
-  $("#conds").innerHTML = Object.entries(I18N[lang].conds).map(([k, [l, d]]) => `<label class="opt"><input type="checkbox" data-c="${k}" ${profile.conditions.includes(k) ? "checked" : ""}><span>${esc(l)}<small>${esc(d)}</small></span></label>`).join("");
-  $("#algs").innerHTML = Engine.ALLERGENS.map(a => `<label class="opt"><input type="checkbox" data-a="${a.k}" ${profile.allergies.includes(a.k) ? "checked" : ""}><span>${esc(lang === "en" ? a.n_en : a.n)}</span></label>`).join("");
+  const C = DATA && DATA.conditions, en = lang === "en";
+  const opt = (k, l, d) => `<label class="opt"><input type="checkbox" data-c="${k}" ${profile.conditions.includes(k) ? "checked" : ""}><span>${esc(l)}${d ? `<small>${esc(d)}</small>` : ""}</span></label>`;
+  $("#conds").innerHTML = C ? ["alimentare", "aditivi", "metabolice", "dieta"].map(g => { const ks = Object.keys(C).filter(k => C[k].grp === g); return ks.length ? `<p class="grp">${esc(T("cg_" + g))}</p>` + ks.map(k => opt(k, en ? C[k].n_en : C[k].n, en ? C[k].d_en : C[k].d)).join("") : ""; }).join("")
+    : Object.entries(I18N[lang].conds).map(([k, [l, d]]) => opt(k, l, d)).join("");
+  const AL = IDX ? IDX.allergens : Engine.ALLERGENS.map(a => ({ k: a.k, n: a.n, n_en: a.n_en, grp: "UE" }));
+  const aopt = a => `<label class="opt"><input type="checkbox" data-a="${a.k}" ${profile.allergies.includes(a.k) ? "checked" : ""}><span>${esc(en ? a.n_en : a.n)}</span></label>`;
+  $("#algs").innerHTML = ["UE", "extra"].map(g => { const l = AL.filter(a => (a.grp === "UE") === (g === "UE")); return l.length ? `<p class="grp" style="grid-column:1/-1">${esc(T("ag_" + g))}</p>` + l.map(aopt).join("") : ""; }).join("");
   renderJurTop();
 }
 $("#jur").addEventListener("change", e => { profile.jur = e.target.value; saveProfile(); live(T("jurChanged")); });
@@ -736,6 +781,8 @@ function itemBody(it) {
     <div><dt>${esc(T("dCat"))}</dt><dd>${esc(T("cat" + it.cat))}</dd></div>
     <div class="full"><dt>${esc(T("dRisk"))}</dt><dd>${esc(F(it, "risc"))}</dd></div>
     <div class="full"><dt>${esc(T("dStatus"))}</dt><dd>${esc(F(it, "statut"))}</dd></div>
+    ${it.al && it.al.length ? `<div class="full"><dt>${esc(T("dAlLinks"))}</dt><dd><ul style="margin:4px 0 0;padding-left:18px">${it.al.map(l => { const al = IDX.alByKey[l.k]; return al ? `<li><strong>${esc(lang === "en" ? al.n_en : al.n)}</strong> (${esc(T("tipN")[l.tip] || l.tip)}): ${esc(lang === "en" ? l.n_en : l.n)}</li>` : ""; }).join("")}</ul></dd></div>` : ""}
+    ${it.cond && it.cond.length && DATA.conditions ? `<div class="full"><dt>${esc(T("dCondL"))}</dt><dd>${esc(it.cond.map(c => DATA.conditions[c] ? (lang === "en" ? DATA.conditions[c].n_en : DATA.conditions[c].n) : c).join(" • "))}</dd></div>` : ""}
     <div class="full src"><dt>${esc(T("dSrc"))}</dt><dd><ul style="margin:4px 0 0;padding-left:18px">${srcLinks(it.refs)}</ul></dd></div>
   </dl>`;
 }
@@ -767,10 +814,14 @@ function renderResult(a, focus) {
   if (a.verdict === "r" && a.baseVerdict !== "r") { title = T("vRp"); sub = T("vRps"); }
   else if (a.verdict === "y" && a.baseVerdict === "g") { title = T("vYp"); sub = T("vYps"); }
   const cls = SEVC[a.verdict], L = SEVL();
-  const top = a.results.filter(r => r.sev === a.verdict).slice(0, 3).map(r => r.item.cod === "—" ? F(r.item, "nume").split("(")[0].split(":")[0] : r.item.cod + " " + F(r.item, "nume").split("(")[0].split(",")[0]).join(", ");
+  const en = lang === "en", cname = k => DATA.conditions[k] ? (en ? DATA.conditions[k].n_en : DATA.conditions[k].n) : k;
+  const topP = a.verdict === a.baseVerdict ? [] : a.allergyHits.filter(x => (x.traces ? "y" : "r") === a.verdict).map(x => en ? x.name_en : x.name).concat(a.condHits.filter(h => h.sev === a.verdict).map(h => cname(h.cond)));
+  const top = topP.concat(a.results.filter(r => r.sev === a.verdict).map(r => r.item.cod === "—" ? F(r.item, "nume").split("(")[0].split(":")[0] : r.item.cod + " " + F(r.item, "nume").split("(")[0].split(",")[0])).slice(0, 3).join(", ");
   const alg = a.allergens.length ? `<div class="sec"><h3>${esc(T("algFound"))}</h3><div class="ingr">${a.allergens.map(x => {
       const mine = profile.allergies.includes(x.key), c = mine ? (x.traces ? "s-y" : "s-r") : "s-i";
-      return `<span class="chip ${c}">${esc(lang === "en" ? x.name_en : x.name)}${esc(x.traces ? T("traces") : "")}${esc(mine ? T("yourAllergy") : "")}</span>`; }).join("")}</div></div>` : "";
+      return `<span class="chip ${c}" title="${esc(x.mandatory ? T("mandYes") : T("mandNo"))}">${esc(lang === "en" ? x.name_en : x.name)}${esc(x.traces ? T("traces") : "")}${esc(mine ? T("yourAllergy") : "")}</span>`; }).join("")}</div>${a.exempt.length ? `<p class="note">${esc(T("exemptN", { l: a.exempt.map(e => e.word).join(", ") }))}</p>` : ""}</div>` : "";
+  const nm = a.notMandatory.length ? `<div class="warn">${esc(T("notMand", { j: a.jurName, l: a.notMandatory.map(x => en ? x.name_en : x.name).join(", ") }))}</div>` : "";
+  const ch = a.condHits.length ? `<div class="sec"><h3>${esc(T("condFound"))}</h3><div class="chits">${a.condHits.map(h => `<div class="chit k-${h.sev}"><span class="chip ${h.sev === "i" ? "s-i" : SEVC[h.sev]}">${esc(h.sev === "i" ? T("sevI") : L[h.sev])}</span> <strong>${esc(cname(h.cond))}</strong><p>${esc(h.why)}</p>${h.words.length ? `<p class="small muted">${esc(T("foundWords"))} ${esc(h.words.join(", "))}${esc(h.traces ? T("traces") : "")}</p>` : ""}</div>`).join("")}</div></div>` : "";
   const ing = a.ingredients.length ? `<div class="sec"><h3>${esc(T("ingT"))}</h3><div class="ingr">${a.ingredients.map(i => `<span class="ing ${i.ids.length ? "hit" : ""}">${esc(i.text)}</span>`).join("")}</div><p class="note">${esc(T("ingN"))}</p></div>` : "";
   const unk = a.unknownCodes.length ? `<div class="warn">${esc(T("unk", { c: a.unknownCodes.join(", ") }))}</div>` : "";
   const short = a.textLength < 25 ? `<div class="warn">${esc(T("short"))}</div>` : "";
@@ -780,7 +831,7 @@ function renderResult(a, focus) {
         <p>${esc(sub)}${top ? ` <strong>${esc(T("mainReason"))}</strong> ${esc(top)}.` : ""}</p>
         <div class="counts">${a.counts.r ? `<span class="chip s-r">${esc(T("cR", { n: a.counts.r }))}</span>` : ""}${a.counts.y ? `<span class="chip s-y">${esc(T("cY", { n: a.counts.y }))}</span>` : ""}${a.counts.g ? `<span class="chip s-g">${esc(T("cG", { n: a.counts.g }))}</span>` : ""}<span class="chip s-i">${esc(a.jurName)} • ${esc(Engine.fmtDate(a.today))}</span></div>
       </div></div>
-    ${short}${unk}
+    ${short}${unk}${nm}${ch}
     ${a.results.length ? `<div class="sec"><h3>${esc(T("found", { n: a.results.length }))}</h3><div class="cards">${a.results.map(card).join("")}</div></div>` :
       `<div class="panel empty"><img src="assets/emblem-sm.webp" alt="" width="110" height="110"><div><h2>${esc(T("noneT"))}</h2><p class="small">${esc(T("noneS"))}</p></div></div>`}
     ${alg}${ing}
@@ -795,6 +846,7 @@ async function copyReport() {
   const out = [T("reportT", { p: $("#pname").value.trim() || T("product"), j: a.jurName, d: Engine.fmtDate(a.today) }), `${T("verdict")}: ${L[a.verdict]}`, ""];
   a.results.forEach(r => out.push(`[${L[r.sev]}] ${codeLabel(r.item)} ${F(r.item, "nume")} — ${r.reasons.join("; ")}${r.personal.length ? " | " + T("profileW") + ": " + r.personal.map(p => p.why).join("; ") : ""}`));
   if (a.allergens.length) out.push("", T("allergensW") + ": " + a.allergens.map(x => (lang === "en" ? x.name_en : x.name) + (x.traces ? T("traces") : "")).join(", "));
+  a.condHits.forEach(h => { const c = DATA.conditions[h.cond]; out.push(`[${h.sev === "i" ? T("sevI") : L[h.sev]}] ${c ? (lang === "en" ? c.n_en : c.n) : h.cond} — ${h.why}${h.words.length ? " (" + h.words.join(", ") + ")" : ""}`); });
   out.push("", T("reportSrc", { d: Engine.fmtDate(DATA.edition) }));
   try { await navigator.clipboard.writeText(out.join("\n")); $("#copy").textContent = T("copied"); live(T("copiedLive")); }
   catch { $("#copy").textContent = T("copyNo"); }
@@ -811,7 +863,55 @@ function nomFilter() {
   return DATA.items.filter(it => (!c || it.cat === c) && (!f || Engine.norm(F(it, "fct")).includes(f)) &&
     (!q || Engine.norm(it.nume).includes(q) || Engine.norm(it.en.nume).includes(q) || it.keys.some(k => k.startsWith(qc)) || it.aliases.some(a => a.includes(q)) || Engine.norm(F(it, "fct")).includes(q)));
 }
+let nomView = "aditivi";
+const jurChips = l => l.length ? `<span class="jurs">${l.map(j => `<span class="chip s-i">${esc(T("jurN")[j] || j)}</span>`).join("")}</span>` : esc(T("noneJur"));
+function alCard(al, q) {
+  const s = al.src, en = lang === "en", aj = Engine.AJUR[profile.jur] || "UE", here = al.jur.includes(aj);
+  const linked = []; DATA.items.forEach(it => (it.al || []).forEach(l => { if (l.k !== al.k) return; const key = l.tip + "|" + l.n; let g = linked.find(x => x.key === key); if (!g) linked.push(g = { key, l, codes: [] }); g.codes.push(it.cod); }));
+  const terms = (s.wd || s.w).slice(0, 40).join(", ");
+  return `<details class="card k-${here ? "r" : "y"}"><summary><div><span class="code">${esc(al.grp === "UE" ? T("grpUE") : T("grpExtra"))}</span><div class="nm">${esc(en ? al.n_en : al.n)}</div></div><span class="chip ${here ? "s-r" : "s-y"}">${esc(here ? T("mandYes") : T("mandNo"))}</span><div class="why">${jurChips(al.jur)}</div></summary>
+    <dl class="body">
+      <div class="full"><dt>${esc(T("dJur"))}</dt><dd>${esc(en ? s.nj_en : s.nj)}</dd></div>
+      <div class="full"><dt>${esc(T("dTerms"))}</dt><dd>${esc(terms)}</dd></div>
+      ${s.exc_txt ? `<div class="full"><dt>${esc(T("dExc"))}</dt><dd>${esc(en ? s.exc_txt_en : s.exc_txt)}</dd></div>` : ""}
+      ${s.cross ? `<div class="full"><dt>${esc(T("dCross"))}</dt><dd>${esc(en ? s.cross_en : s.cross)}</dd></div>` : ""}
+      ${linked.length ? `<div class="full"><dt>${esc(T("dAdd"))}</dt><dd><ul style="margin:4px 0 0;padding-left:18px">${linked.map(g => `<li><strong>${esc(g.codes.join(", "))}</strong> (${esc(T("tipN")[g.l.tip] || g.l.tip)}): ${esc(en ? g.l.n_en : g.l.n)}</li>`).join("")}</ul></dd></div>` : ""}
+      ${s.conds && s.conds.length ? `<div class="full"><dt>${esc(T("dConds"))}</dt><dd>${esc(s.conds.map(c => DATA.conditions[c] ? (en ? DATA.conditions[c].n_en : DATA.conditions[c].n) : c).join(" • "))}</dd></div>` : ""}
+      <div class="full src"><dt>${esc(T("dSrc"))}</dt><dd><ul style="margin:4px 0 0;padding-left:18px">${srcLinks(s.refs || [])}</ul></dd></div>
+    </dl></details>`;
+}
+function condCard(k) {
+  const c = DATA.conditions[k], en = lang === "en", cls = c.sev === "i" ? "g" : c.sev;
+  const codes = DATA.items.filter(it => it.cond.includes(k)).map(it => it.cod);
+  return `<details class="card k-${cls}"><summary><div><span class="code">${esc(T("cg_" + c.grp) || "")}</span><div class="nm">${esc(en ? c.n_en : c.n)}</div></div><span class="chip ${c.sev === "i" ? "s-i" : SEVC[c.sev]}">${esc(T("sevL")[c.sev])}</span><div class="why">${esc(en ? c.d_en : c.d)}</div></summary>
+    <dl class="body">
+      <div class="full"><dt>${esc(T("forYou").replace(/:$/, ""))}</dt><dd>${esc(en ? c.why_en : c.why)}</dd></div>
+      ${c.td && c.td.length ? `<div class="full"><dt>${esc(T("dFlags"))}</dt><dd>${esc(c.td.slice(0, 45).join(", "))}</dd></div>` : ""}
+      ${codes.length ? `<div class="full"><dt>${esc(T("dCodes"))}</dt><dd>${esc(codes.join(", "))}</dd></div>` : ""}
+      ${c.nul_txt ? `<div class="full"><dt>${esc(T("dNul"))}</dt><dd>${esc(en ? c.nul_txt_en : c.nul_txt)}</dd></div>` : ""}
+      <div class="full src"><dt>${esc(T("dSrc"))}</dt><dd><ul style="margin:4px 0 0;padding-left:18px">${srcLinks(c.refs || [])}</ul></dd></div>
+    </dl></details>`;
+}
+function setNomView(v) {
+  nomView = v;
+  document.querySelectorAll("#nomSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.nv === v)));
+  $("#nomLeadP").textContent = T(v === "aditivi" ? "nomLead" : v === "alergeni" ? "nomLeadA" : "nomLeadC");
+  $("#q").placeholder = T(v === "aditivi" ? "qPh" : v === "alergeni" ? "alSearchPh" : "condSearchPh");
+  $("#fc").hidden = $("#ff").hidden = v !== "aditivi";
+  $("#nomBar").style.gridTemplateColumns = v === "aditivi" ? "" : "1fr";
+  if (DATA) renderNom(true);
+}
+document.querySelectorAll("#nomSeg button").forEach(b => b.addEventListener("click", () => setNomView(b.dataset.nv)));
 function renderNom(reset) {
+  if (nomView !== "aditivi") {
+    const q = Engine.norm($("#q").value), en = lang === "en";
+    const html = nomView === "alergeni"
+      ? IDX.allergens.filter(a => !q || Engine.norm(a.n + " " + a.n_en).includes(q) || a.src.w.some(w => w.includes(q)) || DATA.items.some(it => (it.al || []).some(l => l.k === a.k) && it.keys.some(k => k.startsWith(q.replace(/\s/g, ""))))).map(a => alCard(a, q))
+      : Object.keys(DATA.conditions).filter(k => { const c = DATA.conditions[k]; return !q || Engine.norm(c.n + " " + c.n_en + " " + (c.d || "")).includes(q) || (c.terms || []).some(t => t.t.includes(q)); }).map(condCard);
+    $("#nomCount").textContent = T("results", { n: html.length });
+    $("#nomList").innerHTML = html.join("") || `<div class="panel"><p class="small">${esc(T("noMatch"))}</p></div>`;
+    $("#more").hidden = true; return;
+  }
   if (reset) nomShown = 60;
   const list = nomFilter(), part = list.slice(0, nomShown), L = SEVL(), today = todayISO();
   $("#nomCount").textContent = T("results", { n: list.length });
@@ -923,6 +1023,7 @@ $("#chkUpd").addEventListener("click", async () => {
 applyLang(); route();
 fetch("data.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(d => {
   DATA = d; IDX = Engine.buildIndex(d); renderVersion(); checkEdition();
+  profile.allergies = profile.allergies.filter(k => IDX.alByKey[k]); profile.conditions = profile.conditions.filter(k => d.conditions[k]); renderProfile();
   if (!$("#v-nomenclator").hidden) renderNom(true);
 }).catch(e => { $("#result").innerHTML = `<div class="err" role="alert">${esc(T("loadErr", { m: e.message }))}</div>`; });
 fetch("version.json", { cache: "no-cache" }).then(r => r.json()).then(v => { VERSION = v; renderVersion(); }).catch(() => {});

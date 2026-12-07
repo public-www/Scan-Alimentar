@@ -1,5 +1,15 @@
 # Istoric versiuni
 
+## 1.1.0 — 7 decembrie 2026
+
+- Alergeni: 17 (cei 14 din UE + hrișcă, insecte comestibile, carmin), cu peste 300 de denumiri ascunse în română și engleză, excluderi („unt de cacao” nu e lapte, „alune de pământ” sunt arahide) și excepții legale („sirop de glucoză din grâu”, „ulei de soia complet rafinat”).
+- Obligativitatea declarării pe jurisdicții (UE, Regatul Unit, SUA după ghidul FDA din 2025, Canada, India, Australia, Japonia, Codex 2024); avertisment când alergia ta nu e obligatoriu de declarat în jurisdicția aleasă.
+- Aditivi legați de alergeni: lecitină ← soia/ou, lizozim ← ou, pectină ~ caju/fistic, carmin ← coșenilă, amidonuri modificate ← grâu, sulfiți; „nu provine din lapte” pentru acid lactic și lactați.
+- 11 situații personale noi, semnalate și după ingrediente: boală celiacă, intoleranță la lactoză, sindrom alfa-gal, intoleranță la histamină, sindrom polen–aliment, latex–fructe, anafilaxie la efort cu grâu, urticarie cronică, boală inflamatorie intestinală, intoleranță ereditară la fructoză, deficit de G6PD.
+- Nomenclator: secțiuni noi „Alergeni” și „Afecțiuni”, cu surse; fișele aditivilor arată legăturile cu alergenii și situațiile personale.
+- Date editabile: `data/alergeni.csv` și `data/afectiuni.csv` (înlocuiesc situațiile din `config.json`); 32 de surse noi (47–78).
+- 92 de teste automate (34 noi).
+
 ## 1.0.1 — 5 decembrie 2026
 
 - Telefon: avertisment când linkul e deschis în browserul unei aplicații (WhatsApp, Facebook, Messenger, Instagram etc.), cu buton „Deschide în Chrome” pe Android.

@@ -3,7 +3,9 @@
  * Construiește data.json și version.json din tabelele editabile:
  *   data/nomenclator.csv  — câte un rând pe substanță (RO + EN)
  *   data/surse.csv        — bibliografia numerotată
- *   data/config.json      — ediția și situațiile personale
+ *   data/alergeni.csv     — alergenii: denumiri ascunse, jurisdicții, excepții, aditivi legați
+ *   data/afectiuni.csv    — situațiile personale (afecțiuni): termeni, coduri E, severitate
+ *   data/config.json      — ediția
  * Rulare: node tools/build-data.js   (sau: npm run build)
  * Oprește construirea și explică problema dacă tabelul are erori.
  */
@@ -61,6 +63,67 @@ readCSV("data/surse.csv").forEach(s => {
   sources[s.nr] = { t: s.titlu_ro, t_en: s.titlu_en || s.titlu_ro, u: s.url };
 });
 
+/* ---------- afecțiuni (data/afectiuni.csv) și alergeni (data/alergeni.csv) ---------- */
+const SEVS = ["r", "y", "i"];
+const AJURS = ["UE", "UK", "SUA", "CAN", "IND", "AU", "JP", "CODEX"];
+const LINK_TYPES = ["derivat", "sursa", "incrucisat", "exceptat", "nu"];
+const list = s => String(s || "").split(";").map(x => x.trim()).filter(Boolean);
+const refsOf = (s, where, R) => { const r = list(s); r.forEach(n => { if (!sources[n]) err(R, `${where}: sursa ${n} nu există în surse.csv`); }); return r.map(Number); };
+const codeKey = c => { const m = String(c).trim().match(/^E\s*(\d{3,4})([a-z]?)$/i); return m ? "e" + m[1] + m[2].toLowerCase() : null; };
+const termsOf = (s, defSev, where, R, allergenTerms) => {
+  const out = [], seen = new Set();
+  list(s).forEach(x => {
+    if (x.startsWith("@")) {
+      const k = x.slice(1); if (!allergenTerms[k]) return err(R, `${where}: „${x}” nu este un alergen din alergeni.csv`);
+      allergenTerms[k].forEach(t => { if (!seen.has(t)) { seen.add(t); out.push({ t, s: defSev }); } });
+      return;
+    }
+    const [p, sv] = x.split("|").map(y => y.trim()); const t = norm(p);
+    if (sv && !SEVS.includes(sv)) err(R, `${where}: severitatea „${sv}” pentru „${p}” trebuie să fie r, y sau i`);
+    if (t.length >= 2 && !seen.has(t)) { seen.add(t); out.push({ t, s: sv || defSev }); }
+  });
+  return out;
+};
+
+const allergens = [], allergenTerms = {}, alRows = readCSV("data/alergeni.csv");
+alRows.forEach(r => { if (r.cod) allergenTerms[r.cod] = list(r.termeni).map(norm).filter(t => t.length >= 2); });
+const condRows = readCSV("data/afectiuni.csv"), conditions = {};
+condRows.forEach(r => {
+  const R = r._row, w = "afectiuni.csv";
+  if (!/^[a-z0-9]+$/.test(r.cod)) return err(R, `${w}: codul „${r.cod}” trebuie să conțină doar litere mici fără diacritice și cifre`);
+  if (conditions[r.cod]) err(R, `${w}: codul „${r.cod}” apare de două ori`);
+  for (const f of ["nume_ro", "motiv_ro", "severitate"]) if (!r[f]) err(R, `${w}: coloana „${f}” este goală`);
+  if (!SEVS.includes(r.severitate)) err(R, `${w}: severitatea trebuie să fie r, y sau i`);
+  conditions[r.cod] = {
+    grp: r.grup || "alte", n: r.nume_ro, n_en: r.nume_en || r.nume_ro, d: r.descriere_ro, d_en: r.descriere_en || r.descriere_ro,
+    sev: r.severitate, why: r.motiv_ro, why_en: r.motiv_en || r.motiv_ro,
+    terms: termsOf(r.termeni, r.severitate, w, R, allergenTerms), td: list(r.termeni).filter(x => !x.startsWith("@")).map(x => x.split("|")[0].trim()), nul: list(r.anulare).map(norm), nul_txt: r.anulare_ro, nul_txt_en: r.anulare_en || r.anulare_ro,
+    not: list(r.excluderi).map(norm), refs: refsOf(r.surse, w, R), _codes: list(r.coduri), _row: R
+  };
+});
+const linksByCode = {};
+alRows.forEach(r => {
+  const R = r._row, w = "alergeni.csv";
+  if (!/^[a-z0-9]+$/.test(r.cod)) return err(R, `${w}: codul „${r.cod}” trebuie să conțină doar litere mici fără diacritice și cifre`);
+  if (allergens.some(a => a.k === r.cod)) err(R, `${w}: codul „${r.cod}” apare de două ori`);
+  if (!r.nume_ro || !r.termeni) err(R, `${w}: „nume_ro” și „termeni” sunt obligatorii`);
+  const jur = list(r.obligatoriu); jur.forEach(j => { if (!AJURS.includes(j)) err(R, `${w}: jurisdicția „${j}” nu este una dintre: ${AJURS.join(", ")}`); });
+  const conds = list(r.afectiuni); conds.forEach(c => { if (!conditions[c]) err(R, `${w}: afecțiunea „${c}” nu există în afectiuni.csv`); });
+  String(r.aditivi || "").split("##").map(x => x.trim()).filter(Boolean).forEach(l => {
+    const [codes, tip, note, note_en] = l.split("|").map(x => (x || "").trim());
+    if (!LINK_TYPES.includes(tip)) err(R, `${w}: tipul legăturii „${tip}” trebuie să fie unul dintre: ${LINK_TYPES.join(", ")}`);
+    if (!note) err(R, `${w}: legătura pentru ${codes} nu are explicație în română`);
+    list(codes).forEach(c => { const k = codeKey(c); if (!k) return err(R, `${w}: codul „${c}” nu are forma „E 123”`);
+      (linksByCode[k] = linksByCode[k] || []).push({ k: r.cod, tip, n: note, n_en: note_en || note, _row: R }); });
+  });
+  allergens.push({
+    k: r.cod, grp: r.grup || "extra", n: r.nume_ro, n_en: r.nume_en || r.nume_ro, jur, nj: r.nota_jur_ro, nj_en: r.nota_jur_en || r.nota_jur_ro,
+    w: allergenTerms[r.cod] || [], wd: list(r.termeni), not: list(r.excluderi).map(norm), exc: list(r.exceptii_termeni).map(norm), excd: list(r.exceptii_termeni),
+    exc_txt: r.exceptii_ro, exc_txt_en: r.exceptii_en || r.exceptii_ro, cross: r.incrucisat_ro, cross_en: r.incrucisat_en || r.incrucisat_ro,
+    conds, refs: refsOf(r.surse, w, R)
+  });
+});
+
 const seenKeys = {}, items = [];
 readCSV("data/nomenclator.csv").forEach((r, id) => {
   const R = r._row;
@@ -80,7 +143,7 @@ readCSV("data/nomenclator.csv").forEach((r, id) => {
     return { j, from: from || null, note, note_en: note_en || note };
   });
   const cond = (r.conditii || "").split(";").map(x => x.trim()).filter(Boolean);
-  cond.forEach(c => { if (!cfg.conditii[c]) err(R, `situația „${c}” nu există în config.json`); });
+  cond.forEach(c => { if (!conditions[c]) err(R, `situația „${c}” nu există în afectiuni.csv`); });
   const aliases = [...new Set((r.aliasuri || "").split(";").map(norm).filter(a => a.length >= 3))].sort();
   items.push({
     id, cat: r.categorie, cod: r.cod === "-" ? "—" : r.cod, ins: r.ins || "—", nume: r.nume_ro, fct: r.functie_ro, adi: r.adi_ro || "—",
@@ -90,14 +153,30 @@ readCSV("data/nomenclator.csv").forEach((r, id) => {
   });
 });
 
+// legături: afecțiune → coduri E (coloana „coduri” din afectiuni.csv) și alergen → aditivi (coloana „aditivi” din alergeni.csv)
+const byKey = {}; items.forEach(it => it.keys.forEach(k => { byKey[k] = it; }));
+for (const [ck, c] of Object.entries(conditions)) {
+  c._codes.forEach(x => {
+    const [code, sv] = x.split("|").map(y => y.trim()), k = codeKey(code);
+    if (!k) return err(c._row, `afectiuni.csv: codul „${code}” nu are forma „E 123”`);
+    if (sv && !SEVS.includes(sv)) return err(c._row, `afectiuni.csv: severitatea „${sv}” pentru ${code} trebuie să fie r, y sau i`);
+    const it = byKey[k]; if (!it) return err(c._row, `afectiuni.csv: codul ${code} nu există în nomenclator.csv`);
+    if (!it.cond.includes(ck)) it.cond.push(ck);
+    if (sv && sv !== c.sev) (it.condSev = it.condSev || {})[ck] = sv;
+  });
+  delete c._codes; delete c._row;
+}
+for (const [k, links] of Object.entries(linksByCode)) {
+  const it = byKey[k]; if (!it) { links.forEach(l => err(l._row, `alergeni.csv: codul ${k.toUpperCase()} nu există în nomenclator.csv`)); continue; }
+  it.al = (it.al || []).concat(links.map(l => ({ k: l.k, tip: l.tip, n: l.n, n_en: l.n_en })));
+}
+
 if (errors.length) {
   console.error(`\n✖ Tabelul are ${errors.length} probleme. Corectează-le și rulează din nou:\n` + errors.join("\n") + "\n");
   process.exit(1);
 }
 
-const conditions = {};
-for (const [k, v] of Object.entries(cfg.conditii)) conditions[k] = { sev: v.severitate, why: v.motiv_ro, why_en: v.motiv_en };
-const data = { edition: cfg.editie, count: items.length, items, sources, conditions };
+const data = { edition: cfg.editie, count: items.length, items, sources, conditions, allergens };
 const json = JSON.stringify(data);
 fs.writeFileSync(path.join(ROOT, "data.json"), json);
 const hash = crypto.createHash("sha256").update(json).digest("hex").slice(0, 12);
@@ -107,4 +186,4 @@ fs.writeFileSync(path.join(ROOT, "version.json"), JSON.stringify(version, null, 
 // service worker: numele cache-ului se schimbă la fiecare versiune nouă, ca utilizatorii să primească actualizarea
 const sw = fs.readFileSync(path.join(ROOT, "tools/sw.template.js"), "utf8").replace("__VERSION__", `${pkg.version}-${hash}`);
 fs.writeFileSync(path.join(ROOT, "sw.js"), sw);
-console.log(`✔ data.json: ${items.length} substanțe, ${Object.keys(sources).length} surse, ediția ${cfg.editie} (versiunea aplicației ${pkg.version}, amprentă ${hash})`);
+console.log(`✔ data.json: ${items.length} substanțe, ${allergens.length} alergeni, ${Object.keys(conditions).length} afecțiuni, ${Object.keys(sources).length} surse, ediția ${cfg.editie} (versiunea aplicației ${pkg.version}, amprentă ${hash})`);

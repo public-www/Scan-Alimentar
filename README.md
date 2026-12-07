@@ -15,7 +15,7 @@ Fotografiezi lista de ingrediente de pe un aliment și afli dacă este **sigur**
 
 ## Actualizarea nomenclatorului (de câteva ori pe an)
 
-1. Editează `data/nomenclator.csv` (o substanță pe rând, coloane RO + EN) și, dacă e cazul, `data/surse.csv`.
+1. Editează `data/nomenclator.csv` (o substanță pe rând, coloane RO + EN) și, dacă e cazul, `data/surse.csv`, `data/alergeni.csv` sau `data/afectiuni.csv`.
 2. Schimbă data din `data/config.json` → `"editie"`.
 3. Salvează (commit) pe `main`. Robotul GitHub reconstruiește datele, rulează testele și publică site-ul.
    Dacă tabelul are o greșeală, publicarea se oprește și mesajul spune rândul și problema.
@@ -35,14 +35,39 @@ Utilizatorii văd la următoarea deschidere mesajul „Nomenclatorul a fost actu
 | `aliasuri` | denumiri de pe etichete, separate prin `;` (ex. `acid citric;citric acid`) |
 | `interdictii` | `JURISDICȚIE\|AAAA-LL-ZZ\|notă RO\|notă EN`, mai multe separate prin `##`. Jurisdicții: `UE`, `SUA`, `CA` (California), `UK`, `CAN`, `IND`, `ALL` |
 | `adulterant` | `da` pentru substanțe ilegale în orice aliment |
-| `conditii` | situații personale din `config.json` (ex. `pku;astm`) |
+| `conditii` | situații personale din `afectiuni.csv` (ex. `pku;astm`) |
+
+### Coloanele din `data/alergeni.csv` (un alergen pe rând)
+
+| Coloană | Conținut |
+|---|---|
+| `cod` | cheie scurtă, litere mici fără diacritice (ex. `soia`) |
+| `grup` | `UE` (cei 14 obligatorii în UE) sau `extra` |
+| `obligatoriu` | jurisdicțiile unde declararea e obligatorie: `UE;UK;SUA;CAN;IND;AU;JP;CODEX` |
+| `termeni` | denumirile căutate pe etichetă, separate prin `;` (cu diacritice, în RO și EN) |
+| `excluderi` | expresii care conțin un termen, dar NU sunt alergenul (ex. `unt de cacao` la lapte) |
+| `exceptii_termeni` | ingrediente exceptate legal (ex. `sirop de glucoză din grâu`) |
+| `aditivi` | legături cu aditivi: `E322|sursa|explicație RO|explicație EN`, mai multe separate prin `##`; tipuri: `derivat`, `sursa`, `incrucisat`, `exceptat`, `nu`; mai multe coduri cu același text: `E1404;E1410|sursa|…` |
+| `afectiuni` | coduri din `afectiuni.csv` asociate |
+| `surse` | numere din `surse.csv` |
+
+### Coloanele din `data/afectiuni.csv` (o situație personală pe rând)
+
+| Coloană | Conținut |
+|---|---|
+| `cod`, `grup` | cheie scurtă; grupul din profil: `alimentare`, `aditivi`, `metabolice`, `dieta` |
+| `severitate` | `r` (evitat strict), `y` (precauție) sau `i` (informativ) |
+| `termeni` | ingrediente semnalate; severitate proprie cu `|`: `ovăz|y`; `@gluten` preia toți termenii alergenului |
+| `coduri` | aditivi semnalați: `E407|y;E422|i` (fără `|` se folosește severitatea afecțiunii) |
+| `anulare` + `anulare_ro/en` | mențiuni care anulează semnalarea (ex. `fără lactoză`) și textul afișat |
+| `excluderi` | expresii ignorate (ex. `bob de cafea` la favism) |
 
 ## Lucru pe calculatorul tău (opțional)
 
 Ai nevoie de [Node.js](https://nodejs.org) 18 sau mai nou.
 
 ```bash
-npm run check     # construiește datele și rulează cele 58 de teste
+npm run check     # construiește datele și rulează cele 92 de teste
 npm start         # pornește aplicația la http://localhost:8080
 ```
 

@@ -1,46 +1,4 @@
 {
-  "editie": "2026-12-04",
-  "descriere": "Ediția nomenclatorului. Schimbă data la fiecare actualizare a tabelului.",
-  "conditii": {
-    "copii": {
-      "severitate": "y",
-      "motiv_ro": "Asociat cu hiperactivitate la copii (studiul Southampton); avertisment obligatoriu în UE pentru coloranți",
-      "motiv_en": "Linked to hyperactivity in children (Southampton study); mandatory EU warning for colours"
-    },
-    "astm": {
-      "severitate": "y",
-      "motiv_ro": "Poate declanșa bronhospasm la persoanele cu astm sensibile la sulfiți/benzoați",
-      "motiv_en": "May trigger bronchospasm in people with asthma sensitive to sulphites/benzoates"
-    },
-    "pku": {
-      "severitate": "r",
-      "motiv_ro": "Sursă de fenilalanină — contraindicat în fenilcetonurie",
-      "motiv_en": "Source of phenylalanine — contraindicated in phenylketonuria"
-    },
-    "renal": {
-      "severitate": "y",
-      "motiv_ro": "Fosfor sau potasiu suplimentar — relevant în boala renală cronică",
-      "motiv_en": "Added phosphorus or potassium — relevant in chronic kidney disease"
-    },
-    "guta": {
-      "severitate": "y",
-      "motiv_ro": "Nucleotide (purine) — precauție în gută/hiperuricemie",
-      "motiv_en": "Nucleotides (purines) — caution in gout/hyperuricaemia"
-    },
-    "polioli": {
-      "severitate": "y",
-      "motiv_ro": "Polioli/fibre fermentabile — balonare și efect laxativ (colon iritabil, dietă FODMAP)",
-      "motiv_en": "Polyols/fermentable fibres — bloating and laxative effect (IBS, low-FODMAP diet)"
-    },
-    "aspirina": {
-      "severitate": "y",
-      "motiv_ro": "Reacții încrucișate raportate la persoanele cu intoleranță la aspirină/salicilați",
-      "motiv_en": "Cross-reactions reported in people intolerant to aspirin/salicylates"
-    },
-    "vegan": {
-      "severitate": "i",
-      "motiv_ro": "Poate fi de origine animală — verifică dacă respecți o dietă vegană/vegetariană",
-      "motiv_en": "May be of animal origin — check if you follow a vegan/vegetarian diet"
-    }
-  }
+  "editie": "2026-12-07",
+  "descriere": "Ediția nomenclatorului. Schimbă data la fiecare actualizare a tabelelor. Situațiile personale sunt în data/afectiuni.csv, alergenii în data/alergeni.csv."
 }

@@ -1,6 +1,6 @@
 {
   "name": "scan-alimentar",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Scan Alimentar — fotografiezi lista de ingrediente și afli dacă alimentul este sigur, mai puțin sigur sau interzis. Bilingv RO/EN.",
   "private": true,
   "license": "UNLICENSED",

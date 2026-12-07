@@ -95,6 +95,33 @@
 
   function isB(t, i) { return i < 0 || i >= t.length || !/[a-z0-9]/.test(t[i]); }
 
+  // jurisdicția aplicației → cheia din alergeni.csv (California urmează regulile federale SUA)
+  var AJUR = { UE: "UE", UK: "UK", SUA: "SUA", CA: "SUA", CAN: "CAN", IND: "IND" };
+  var AMSG = {
+    ro: { from: "Provine din {a}: {n}", maybe: "Poate proveni din {a}: {n}", cross: "Reacție încrucișată posibilă ({a}): {n}", exempt: "{a}: {n}", not: "{a}: {n}" },
+    en: { from: "Derived from {a}: {n}", maybe: "May be derived from {a}: {n}", cross: "Possible cross-reaction ({a}): {n}", exempt: "{a}: {n}", not: "{a}: {n}" }
+  };
+  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  // o singură expresie per listă de termeni (cei mai lungi primii), cu limite de cuvânt
+  function termRx(terms) {
+    var t = terms.filter(Boolean).slice().sort(function (a, b) { return b.length - a.length; }).map(esc);
+    return t.length ? new RegExp("(^|[^a-z0-9])(" + t.join("|") + ")(?=[^a-z0-9]|$)", "g") : null;
+  }
+  function compileAllergens(list) {
+    return list.map(function (a) {
+      var w = a.w.map(norm), not = (a.not || []).map(norm), exc = (a.exc || []).map(norm);
+      return { k: a.k, grp: a.grp || "UE", n: a.n, n_en: a.n_en, jur: a.jur || ["UE", "UK"], src: a, rx: termRx(w), notRx: termRx(not), excRx: termRx(exc) };
+    });
+  }
+  // textul pregătit pentru căutare: fără declarațiile de absență („fără gluten”, „lactose-free”)
+  function prep(text) {
+    var t = " " + norm(text) + " ";
+    t = t.replace(/ (fara|without|free from|sans|senza|ohne) (de )?[a-z]+( si [a-z]+)?/g, " # ").replace(/ [a-z]+[ -]free /g, " # ");
+    return t;
+  }
+  function tracesCut(t) { var m = /(poate contine|poate sa contina|urme de|may contain|traces of)/.exec(t); return m ? m.index : t.length; }
+  function blank(t, rx) { if (!rx) return t; rx.lastIndex = 0; return t.replace(rx, function (m, pre) { return pre + " # "; }); }
+
   function buildIndex(data) {
     var byKey = {}, byId = {}, aliases = [], families = {};
     data.items.forEach(function (it) {
@@ -107,7 +134,18 @@
       it.aliases.forEach(function (a) { aliases.push({ a: a, id: it.id, words: a.split(" ").length }); });
     });
     aliases.sort(function (x, y) { return y.a.length - x.a.length; });
-    return { data: data, byKey: byKey, byId: byId, aliases: aliases, families: families };
+    var src = data.allergens && data.allergens.length ? data.allergens : ALLERGENS.map(function (a) { return { k: a.k, grp: "UE", n: a.n, n_en: a.n_en, w: a.w, not: NOT_ALLERGEN, jur: ["UE", "UK"] }; });
+    var allergens = compileAllergens(src), alByKey = {}, disp = {};
+    function addDisp(l) { (l || []).forEach(function (x) { var d = String(x).split("|")[0].trim(), k = norm(d); if (k && !disp[k]) disp[k] = d; }); }
+    allergens.forEach(function (a) { alByKey[a.k] = a; addDisp(a.src.wd); addDisp(a.src.excd); });
+    Object.keys(data.conditions || {}).forEach(function (k) { addDisp(data.conditions[k].td); });
+    var condRx = {};
+    Object.keys(data.conditions || {}).forEach(function (k) {
+      var c = data.conditions[k]; if (!c.terms || !c.terms.length) return;
+      var sev = {}; c.terms.forEach(function (x) { if (!(x.t in sev)) sev[x.t] = x.s; });
+      condRx[k] = { rx: termRx(Object.keys(sev)), sev: sev, notRx: termRx(c.not || []), nul: (c.nul || []).map(function (p) { return " " + p + " "; }) };
+    });
+    return { data: data, byKey: byKey, byId: byId, aliases: aliases, families: families, allergens: allergens, alByKey: alByKey, condRx: condRx, disp: disp };
   }
 
   // coduri E: tolerante la erori OCR (O->0, l/I->1) și la separatori
@@ -192,27 +230,51 @@
     return items.filter(function (x) { return x.text.length > 1 && x.text.length < 220; });
   }
 
-  function detectAllergens(text) {
-    var t = " " + norm(text) + " ";
-    NOT_ALLERGEN.forEach(function (p) { t = t.split(" " + p + " ").join(" # "); });
-    // „fără gluten”, „fără lactoză”, „gluten free”, „lactose-free”: declarații de absență, nu alergeni
-    t = t.replace(/ (fara|without|free from|sans|senza|ohne) (de )?[a-z]+( si [a-z]+)?/g, " # ").replace(/ [a-z]+[ -]free /g, " # ");
-    var tr = /(poate contine|poate sa contina|urme de|may contain|traces of)/.exec(t), cut = tr ? tr.index : t.length;
-    var found = {};
-    ALLERGENS.forEach(function (al) {
-      al.w.forEach(function (w) {
-        var re = new RegExp("(^|[^a-z0-9])" + w.replace(/[-]/g, "\\-") + "([^a-z0-9]|$)", "g"), m;
-        while ((m = re.exec(t))) {
-          var traces = m.index >= cut;
-          var prev = found[al.k];
-          if (!prev || (prev.traces && !traces)) found[al.k] = { key: al.k, name: al.n, name_en: al.n_en, traces: traces, word: w };
-        }
-      });
+  // alergeni: termeni + denumiri ascunse, excluderi per alergen („unt de cacao” nu e lapte), excepții legale („sirop de glucoză din grâu”)
+  function detectAllergens(text, idx) {
+    var list = idx && idx.allergens ? idx.allergens : (DEFAULT_AL = DEFAULT_AL || compileAllergens(ALLERGENS.map(function (a) { return { k: a.k, n: a.n, n_en: a.n_en, w: a.w, not: NOT_ALLERGEN }; })));
+    var base = prep(text), found = {}, exempt = [];
+    list.forEach(function (al) {
+      var t = blank(base, al.notRx);
+      if (al.excRx) {
+        al.excRx.lastIndex = 0;
+        t = t.replace(al.excRx, function (m, pre, w) { var wd = (idx && idx.disp && idx.disp[w]) || w; if (!exempt.some(function (e) { return e.key === al.k && e.word === wd; })) exempt.push({ key: al.k, name: al.n, name_en: al.n_en, word: wd }); return pre + " # "; });
+      }
+      if (!al.rx) return;
+      var cut = tracesCut(t), m; al.rx.lastIndex = 0;
+      while ((m = al.rx.exec(t))) {
+        var traces = m.index >= cut, prev = found[al.k];
+        if (!prev || (prev.traces && !traces)) found[al.k] = { key: al.k, name: al.n, name_en: al.n_en, traces: traces, word: (idx && idx.disp && idx.disp[m[2]]) || m[2] };
+      }
     });
-    var codes = norm(text).replace(/\s/g, "");
-    if (!found.sulfiti && SULFITE_CODES.some(function (c) { return codes.indexOf(c) !== -1; }))
-      found.sulfiti = { key: "sulfiti", name: "Dioxid de sulf și sulfiți", name_en: "Sulphur dioxide and sulphites", traces: false, word: "E 220–228" };
-    return Object.keys(found).map(function (k) { return found[k]; });
+    var codes = norm(text).replace(/\s/g, ""), sul = idx && idx.alByKey ? idx.alByKey.sulfiti : list.filter(function (a) { return a.k === "sulfiti"; })[0];
+    if (sul && !found.sulfiti && SULFITE_CODES.some(function (c) { return codes.indexOf(c) !== -1; }))
+      found.sulfiti = { key: "sulfiti", name: sul.n, name_en: sul.n_en, traces: false, word: "E 220–228" };
+    var out = Object.keys(found).map(function (k) { return found[k]; });
+    out.exempt = exempt;
+    return out;
+  }
+  var DEFAULT_AL = null;
+
+  // afecțiuni declanșate de ingrediente (nu doar de coduri E): „carne de porc” → alfa-gal, „miere” → intoleranță la fructoză
+  function detectConditions(text, idx, conds, lang) {
+    var hits = [], raw = " " + norm(text) + " ", base = prep(text);
+    conds.forEach(function (c) {
+      var cr = idx.condRx && idx.condRx[c], cd = idx.data.conditions && idx.data.conditions[c];
+      if (!cr || !cd) return;
+      if (cr.nul.some(function (p) { return raw.indexOf(p) !== -1; })) { hits.push({ cond: c, sev: "i", annulled: true, why: lang === "en" ? cd.nul_txt_en : cd.nul_txt, words: [] }); return; }
+      var t = blank(base, cr.notRx), cut = tracesCut(t), m, sev = null, words = [], traces = true;
+      cr.rx.lastIndex = 0;
+      while ((m = cr.rx.exec(t))) {
+        var w = m[2], s = cr.sev[w], tr = m.index >= cut;
+        if (tr && s === "r") s = "y";
+        var wd = (idx.disp && idx.disp[w]) || w; if (words.indexOf(wd) === -1) words.push(wd);
+        if (!tr) traces = false;
+        sev = sev ? (RANK[s] > RANK[sev] ? s : sev) : s;
+      }
+      if (sev) hits.push({ cond: c, sev: sev, traces: traces, why: lang === "en" ? cd.why_en : cd.why, words: words.slice(0, 6) });
+    });
+    return hits;
   }
 
   function status(item, jur, today, lang) {
@@ -267,14 +329,28 @@
       if (h.start >= 0) e.spans.push([nm.map[h.start], nm.map[h.end - 1] + 1]);
     });
 
-    var allergens = detectAllergens(text);
+    var allergens = detectAllergens(text, idx), exempt = allergens.exempt || [];
+    var ajur = AJUR[jur] || "UE", AM = AMSG[lang];
+    allergens.forEach(function (a) { var al = idx.alByKey && idx.alByKey[a.key]; a.mandatory = !!(al && al.jur.indexOf(ajur) !== -1); a.grp = al ? al.grp : "UE"; });
+    var direct = {}; allergens.forEach(function (a) { if (!a.traces) direct[a.key] = true; });
     var results = Object.keys(byItem).map(function (id) {
       var e = byItem[id], st = status(e.item, jur, today, lang), personal = [];
       conds.forEach(function (c) {
         if (e.item.cond.indexOf(c) !== -1 && idx.data.conditions[c]) {
-          var cd = idx.data.conditions[c];
-          personal.push({ cond: c, sev: cd.sev, why: lang === "en" ? cd.why_en : cd.why });
+          var cd = idx.data.conditions[c], s = (e.item.condSev && e.item.condSev[c]) || cd.sev;
+          personal.push({ cond: c, sev: s, why: lang === "en" ? cd.why_en : cd.why });
         }
+      });
+      // aditivi legați de alergenii aleși în profil (lecitină ← soia, lizozim ← ou, pectină ~ caju)
+      (e.item.al || []).forEach(function (l) {
+        if (allergies.indexOf(l.k) === -1) return;
+        var al = idx.alByKey && idx.alByKey[l.k]; if (!al) return;
+        var an = lang === "en" ? al.n_en : al.n, note = lang === "en" ? l.n_en : l.n, s, msg;
+        if (l.tip === "derivat") { s = "r"; msg = AM.from; }
+        else if (l.tip === "sursa") { if (direct[l.k]) return; s = al.jur.indexOf(ajur) !== -1 ? "i" : "y"; msg = AM.maybe; }
+        else if (l.tip === "incrucisat") { s = "y"; msg = AM.cross; }
+        else { s = "i"; msg = l.tip === "exceptat" ? AM.exempt : AM.not; }
+        personal.push({ cond: "al:" + l.k, sev: s, why: fill(msg, { a: an, n: note }) });
       });
       var sev = st.sev;
       personal.forEach(function (p) { if (p.sev !== "i") sev = worst(sev, p.sev); });
@@ -283,10 +359,15 @@
     results.sort(function (a, b) { return RANK[b.sev] - RANK[a.sev] || (b.item.cat.length - a.item.cat.length) || a.item.cod.localeCompare(b.item.cod); });
 
     var allergyHits = allergens.filter(function (a) { return allergies.indexOf(a.key) !== -1; });
+    var condHits = detectConditions(text, idx, conds, lang);
+    // alergiile tale care NU sunt obligatoriu de declarat în jurisdicția aleasă (ex. muștarul în SUA)
+    var notMandatory = allergies.map(function (k) { return idx.alByKey && idx.alByKey[k]; }).filter(function (al) { return al && al.jur.indexOf(ajur) === -1; })
+      .map(function (al) { return { key: al.k, name: al.n, name_en: al.n_en }; });
     var verdict = "g";
     results.forEach(function (r) { verdict = worst(verdict, r.sev); });
     var baseVerdict = results.reduce(function (v, r) { return worst(v, r.base); }, "g");
     allergyHits.forEach(function (a) { verdict = worst(verdict, a.traces ? "y" : "r"); });
+    condHits.forEach(function (h) { if (h.sev !== "i") verdict = worst(verdict, h.sev); });
 
     var ingredients = splitIngredients(text).map(function (ing) {
       var ids = results.filter(function (r) { return r.spans.some(function (s) { return s[0] < ing.end && s[1] > ing.start; }); }).map(function (r) { return r.item.id; });
@@ -297,12 +378,12 @@
       verdict: verdict, baseVerdict: baseVerdict, personal: verdict !== baseVerdict,
       jur: jur, jurName: jname(JUR[jur] || JUR.UE, lang), today: today, lang: lang,
       results: results, unknownCodes: unknownCodes, ingredients: ingredients,
-      allergens: allergens, allergyHits: allergyHits,
+      allergens: allergens, allergyHits: allergyHits, exempt: exempt, condHits: condHits, notMandatory: notMandatory,
       counts: { r: count(results, "r"), y: count(results, "y"), g: count(results, "g") },
       textLength: String(text || "").length
     };
   }
   function count(a, s) { return a.filter(function (r) { return r.sev === s; }).length; }
 
-  return { F: F, jname: jname, norm: norm, buildIndex: buildIndex, analyze: analyze, splitIngredients: splitIngredients, detectAllergens: detectAllergens, status: status, JUR: JUR, ALLERGENS: ALLERGENS, lev: lev, fmtDate: fmtDate };
+  return { F: F, jname: jname, norm: norm, buildIndex: buildIndex, analyze: analyze, splitIngredients: splitIngredients, detectAllergens: detectAllergens, detectConditions: detectConditions, status: status, JUR: JUR, AJUR: AJUR, ALLERGENS: ALLERGENS, lev: lev, fmtDate: fmtDate };
 });
